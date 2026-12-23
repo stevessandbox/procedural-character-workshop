@@ -173,13 +173,23 @@ Vec3 place_normal(const PlateFrame& frame, Vec3 local) {
 
 }  // namespace
 
-Mesh make_wrapped_plate_mesh(const std::string& name, Vec3 start, Vec3 end, float radius_start, float radius_end,
-                             float thickness, float wrap_degrees, int segments, int rings, float wrap_offset_degrees) {
-    require(radius_start > 0.0f && radius_end > 0.0f, name + " plate radii must be greater than zero");
-    require(thickness > 0.0f && thickness < radius_start && thickness < radius_end, name + " plate thickness is invalid");
+Mesh make_shaped_wrap_mesh(const std::string& name, Vec3 start, Vec3 end, const std::vector<float>& radii, float thickness,
+                           float wrap_degrees, int segments, float wrap_offset_degrees, float oval_x, float oval_z,
+                           float keel) {
+    require(radii.size() >= 2, name + " shaped wrap needs at least two radius samples");
+    require(thickness > 0.0f, name + " plate thickness is invalid");
     require(wrap_degrees > 40.0f && wrap_degrees <= 360.0f, name + " plate wrap is invalid");
-    require(segments >= 4 && rings >= 1, name + " plate tessellation is invalid");
+    require(segments >= 4, name + " plate tessellation is invalid");
+    require(oval_x > 0.2f && oval_z > 0.2f, name + " plate oval scales are invalid");
+    require(keel >= 0.0f && is_finite(keel), name + " plate keel is invalid");
+    float min_radius = radii.front();
+    for (float radius : radii) {
+        require(radius > 0.0f, name + " plate radii must be greater than zero");
+        min_radius = std::min(min_radius, radius);
+    }
+    require(thickness < min_radius * std::min(oval_x, oval_z), name + " plate thickness is invalid");
 
+    const int rings = static_cast<int>(radii.size()) - 1;
     const PlateFrame frame = frame_along(start, end);
     const float height = length(end - start);
     const float wrap = wrap_degrees * conventions::kPi / 180.0f;
@@ -194,15 +204,17 @@ Mesh make_wrapped_plate_mesh(const std::string& name, Vec3 start, Vec3 end, floa
         const std::uint32_t base = static_cast<std::uint32_t>(mesh.vertices.size());
         for (int ring = 0; ring < rows; ++ring) {
             const float t = static_cast<float>(ring) / static_cast<float>(rings);
-            const float radius = radius_start + (radius_end - radius_start) * t + radius_bias;
+            const float radius = radii[static_cast<std::size_t>(ring)] + radius_bias;
             const float y = height * t;
             for (int segment = 0; segment < columns; ++segment) {
                 const float u = static_cast<float>(segment) / static_cast<float>(segments);
                 const float angle = start_angle + wrap * u;
                 const float c = std::cos(angle);
                 const float s = std::sin(angle);
-                const Vec3 local_pos{radius * c, y, radius * s};
-                Vec3 local_n{c, 0.0f, s};
+                const float ridge = keel * std::max(0.0f, std::cos(angle - (start_angle + wrap * 0.5f)));
+                const float shaped = radius + ridge;
+                const Vec3 local_pos{shaped * oval_x * c, y, shaped * oval_z * s};
+                Vec3 local_n{c / oval_x, 0.0f, s / oval_z};
                 if (!outward) {
                     local_n = local_n * -1.0f;
                 }
@@ -266,6 +278,19 @@ Mesh make_wrapped_plate_mesh(const std::string& name, Vec3 start, Vec3 end, floa
     return mesh;
 }
 
+Mesh make_wrapped_plate_mesh(const std::string& name, Vec3 start, Vec3 end, float radius_start, float radius_end,
+                             float thickness, float wrap_degrees, int segments, int rings, float wrap_offset_degrees) {
+    require(radius_start > 0.0f && radius_end > 0.0f, name + " plate radii must be greater than zero");
+    require(thickness > 0.0f && thickness < radius_start && thickness < radius_end, name + " plate thickness is invalid");
+    require(rings >= 1, name + " plate tessellation is invalid");
+    std::vector<float> radii(static_cast<std::size_t>(rings) + 1);
+    for (int ring = 0; ring <= rings; ++ring) {
+        const float t = static_cast<float>(ring) / static_cast<float>(rings);
+        radii[static_cast<std::size_t>(ring)] = radius_start + (radius_end - radius_start) * t;
+    }
+    return make_shaped_wrap_mesh(name, start, end, radii, thickness, wrap_degrees, segments, wrap_offset_degrees);
+}
+
 Mesh make_elliptical_shell_mesh(const std::string& name, Vec3 center, float radius_x_top, float radius_z_top,
                                 float radius_x_bottom, float radius_z_bottom, float height, float thickness,
                                 float arc_degrees, bool front, int segments, int rings) {
@@ -298,6 +323,111 @@ Mesh make_elliptical_shell_mesh(const std::string& name, Vec3 center, float radi
                 const float x = center.x + rx * std::sin(angle);
                 const float z = center.z + facing * rz * std::cos(angle);
                 Vec3 normal{std::sin(angle) / std::max(rx, 1.0e-4f), 0.0f, facing * std::cos(angle) / std::max(rz, 1.0e-4f)};
+                if (!outward) {
+                    normal = normal * -1.0f;
+                }
+                mesh.vertices.push_back(make_vertex({x, y, z}, normal, {u, 1.0f - t}));
+            }
+        }
+        for (int ring = 0; ring < rings; ++ring) {
+            for (int segment = 0; segment < segments; ++segment) {
+                const std::uint32_t i0 = base + static_cast<std::uint32_t>(ring * columns + segment);
+                const std::uint32_t i1 = i0 + 1;
+                const std::uint32_t i2 = base + static_cast<std::uint32_t>((ring + 1) * columns + segment);
+                const std::uint32_t i3 = i2 + 1;
+                if (front == outward) {
+                    add_triangle(mesh, i0, i2, i1);
+                    add_triangle(mesh, i1, i2, i3);
+                } else {
+                    add_triangle(mesh, i0, i1, i2);
+                    add_triangle(mesh, i1, i3, i2);
+                }
+            }
+        }
+        return base;
+    };
+
+    const std::uint32_t outer = add_surface(0.0f, true);
+    const std::uint32_t inner = add_surface(-thickness, false);
+
+    auto stitch_edge = [&](int segment, float angle, bool leading) {
+        const float c = std::cos(angle);
+        const float s = std::sin(angle);
+        const Vec3 tangent{c, 0.0f, -facing * s};
+        const Vec3 outward = leading ? tangent * -1.0f : tangent;
+        for (int ring = 0; ring < rings; ++ring) {
+            const std::uint32_t o0 = outer + static_cast<std::uint32_t>(ring * columns + segment);
+            const std::uint32_t o1 = outer + static_cast<std::uint32_t>((ring + 1) * columns + segment);
+            const std::uint32_t i0 = inner + static_cast<std::uint32_t>(ring * columns + segment);
+            const std::uint32_t i1 = inner + static_cast<std::uint32_t>((ring + 1) * columns + segment);
+            const float t0 = static_cast<float>(ring) / static_cast<float>(rings);
+            const float t1 = static_cast<float>(ring + 1) / static_cast<float>(rings);
+            add_oriented_quad(mesh, mesh.vertices[o0].position, mesh.vertices[o1].position, mesh.vertices[i1].position,
+                              mesh.vertices[i0].position, outward, {0.0f, t0}, {0.0f, t1}, {1.0f, t1}, {1.0f, t0});
+        }
+    };
+    stitch_edge(0, start_angle, true);
+    stitch_edge(segments, start_angle + wrap, false);
+
+    auto stitch_rim = [&](int ring, Vec3 outward) {
+        for (int segment = 0; segment < segments; ++segment) {
+            const std::uint32_t o0 = outer + static_cast<std::uint32_t>(ring * columns + segment);
+            const std::uint32_t o1 = o0 + 1;
+            const std::uint32_t i0 = inner + static_cast<std::uint32_t>(ring * columns + segment);
+            const std::uint32_t i1 = i0 + 1;
+            const float u0 = static_cast<float>(segment) / static_cast<float>(segments);
+            const float u1 = static_cast<float>(segment + 1) / static_cast<float>(segments);
+            add_oriented_quad(mesh, mesh.vertices[o0].position, mesh.vertices[o1].position, mesh.vertices[i1].position,
+                              mesh.vertices[i0].position, outward, {u0, 0.0f}, {u1, 0.0f}, {u1, 1.0f}, {u0, 1.0f});
+        }
+    };
+    stitch_rim(0, {0.0f, 1.0f, 0.0f});
+    stitch_rim(rings, {0.0f, -1.0f, 0.0f});
+    return mesh;
+}
+
+Mesh make_torso_plate_mesh(const std::string& name, float center_x, float center_z,
+                           const std::vector<TorsoPlateSample>& samples, float thickness, float arc_degrees, bool front,
+                           int segments, float hem_drop) {
+    require(samples.size() >= 2, name + " torso plate needs at least two samples");
+    require(thickness > 0.0f, name + " torso plate thickness must be greater than zero");
+    require(arc_degrees > 40.0f && arc_degrees <= 360.0f, name + " torso plate arc is invalid");
+    require(segments >= 4, name + " torso plate tessellation is invalid");
+    require(hem_drop >= 0.0f && is_finite(hem_drop), name + " torso plate hem drop is invalid");
+    for (const TorsoPlateSample& sample : samples) {
+        require(is_finite(sample.y) && sample.radius_x > thickness && sample.radius_z > thickness && sample.keel >= 0.0f,
+                name + " torso plate samples are invalid");
+    }
+
+    const int rings = static_cast<int>(samples.size()) - 1;
+    const float wrap = arc_degrees * conventions::kPi / 180.0f;
+    const float facing = front ? 1.0f : -1.0f;
+    const float start_angle = -wrap * 0.5f;
+    const int columns = segments + 1;
+    const int rows = rings + 1;
+
+    Mesh mesh;
+    mesh.name = name;
+
+    auto add_surface = [&](float bias, bool outward) {
+        const std::uint32_t base = static_cast<std::uint32_t>(mesh.vertices.size());
+        for (int ring = 0; ring < rows; ++ring) {
+            const TorsoPlateSample& sample = samples[static_cast<std::size_t>(ring)];
+            const float t = static_cast<float>(ring) / static_cast<float>(rings);
+            const float rx = sample.radius_x + bias;
+            const float rz = sample.radius_z + bias;
+            for (int segment = 0; segment < columns; ++segment) {
+                const float u = static_cast<float>(segment) / static_cast<float>(segments);
+                const float angle = start_angle + wrap * u;
+                const float centre = std::max(0.0f, std::cos(angle));
+                float y = sample.y;
+                if (ring == rings) {
+                    y -= hem_drop * centre;
+                }
+                const float x = center_x + rx * std::sin(angle);
+                const float z = center_z + facing * (rz * std::cos(angle) + sample.keel * centre * centre);
+                Vec3 normal{std::sin(angle) / std::max(rx, 1.0e-4f), 0.0f,
+                            facing * std::cos(angle) / std::max(rz, 1.0e-4f)};
                 if (!outward) {
                     normal = normal * -1.0f;
                 }

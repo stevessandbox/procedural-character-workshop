@@ -8,6 +8,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace pcw {
 namespace {
@@ -40,18 +41,42 @@ float wrap_opening_inward(float sign) {
     return sign > 0.0f ? 90.0f : -90.0f;
 }
 
+std::vector<float> lerp_radii(float start, float end, int rings) {
+    std::vector<float> radii(static_cast<std::size_t>(rings) + 1);
+    for (int ring = 0; ring <= rings; ++ring) {
+        const float t = static_cast<float>(ring) / static_cast<float>(rings);
+        radii[static_cast<std::size_t>(ring)] = start + (end - start) * t;
+    }
+    return radii;
+}
+
+std::vector<float> swell_radii(float start, float mid, float end, int rings) {
+    std::vector<float> radii(static_cast<std::size_t>(rings) + 1);
+    for (int ring = 0; ring <= rings; ++ring) {
+        const float t = static_cast<float>(ring) / static_cast<float>(rings);
+        if (t < 0.5f) {
+            radii[static_cast<std::size_t>(ring)] = start + (mid - start) * (t * 2.0f);
+        } else {
+            radii[static_cast<std::size_t>(ring)] = mid + (end - mid) * ((t - 0.5f) * 2.0f);
+        }
+    }
+    return radii;
+}
+
 Mesh make_pauldron_shell(const std::string& name, Vec3 shoulder, Vec3 elbow, float sign, float scale, float clearance,
                          float thickness, float curvature) {
     const Vec3 along = normalize(elbow - shoulder);
-    const Vec3 outward{sign, 0.18f, 0.04f};
-    const Vec3 top = shoulder + Vec3{sign * 0.026f, 0.070f * scale, 0.0f} - along * 0.012f;
-    const Vec3 bottom = shoulder + along * (0.124f * scale) + Vec3{sign * 0.038f * scale, 0.0f, 0.0f};
-    Mesh shell = make_wrapped_plate_mesh(name, top, bottom, (0.100f + clearance) * scale * curvature,
-                                         (0.116f + clearance) * scale, thickness, 258.0f, 14, 4,
-                                         wrap_opening_inward(sign));
-    Mesh cap = make_convex_disc_mesh(name, 0.114f * scale * curvature, 0.038f * scale, 5, 16);
+    const Vec3 outward{sign, 0.22f, 0.06f};
+    const Vec3 top = shoulder + Vec3{sign * 0.018f, 0.078f * scale, 0.004f} - along * 0.008f;
+    const Vec3 bottom = shoulder + along * (0.138f * scale) + Vec3{sign * 0.042f * scale, -0.006f, 0.0f};
+    const std::vector<float> radii = swell_radii((0.108f + clearance) * scale * curvature,
+                                                 (0.128f + clearance) * scale * curvature,
+                                                 (0.112f + clearance) * scale, 5);
+    Mesh shell = make_shaped_wrap_mesh(name, top, bottom, radii, thickness, 250.0f, 16, wrap_opening_inward(sign), 1.10f,
+                                       0.90f, 0.010f * scale);
+    Mesh cap = make_convex_disc_mesh(name, 0.146f * scale * curvature, 0.062f * scale, 7, 18);
     rotate_mesh(cap, quat_from_to({0.0f, 1.0f, 0.0f}, normalize(outward)));
-    translate_mesh(cap, shoulder + Vec3{sign * 0.046f * scale, 0.052f * scale, 0.006f});
+    translate_mesh(cap, shoulder + Vec3{sign * 0.050f * scale, 0.058f * scale, 0.008f});
     append_mesh(shell, cap);
     return shell;
 }
@@ -114,56 +139,74 @@ std::vector<PlateArmourPiece> make_plate_armour(const HumanoidParams& body, cons
     const float curve = params.curvature;
 
     if (params.gorget) {
-        const Vec3 start = layout.neck_center + Vec3{0.0f, -body.neck_length * 0.78f, 0.0f};
-        const Vec3 end = layout.neck_center + Vec3{0.0f, body.neck_length * 0.38f, 0.0f};
+        const Vec3 start = layout.neck_center + Vec3{0.0f, -body.neck_length * 0.86f, 0.0f};
+        const Vec3 end = layout.neck_center + Vec3{0.0f, body.neck_length * 0.36f, 0.0f};
         const float radius = body.neck_radius + clearance + 0.012f;
-        add_piece(pieces, "gorget",
-                  make_wrapped_plate_mesh("gorget", start, end, radius * 1.16f, radius * 1.02f, thickness, 320.0f, 16, 3),
+        const std::vector<float> radii = lerp_radii(radius * 1.22f, radius * 1.04f, 4);
+        add_piece(pieces, "gorget", make_shaped_wrap_mesh("gorget", start, end, radii, thickness, 328.0f, 16, 0.0f, 1.04f, 0.96f),
                   params.steel_material, "neck", true);
     }
 
     if (params.breastplate) {
-        const Vec3 center = layout.torso_center + Vec3{0.0f, body.torso_length * 0.06f, 0.0f};
-        const float height = body.torso_length * 0.70f;
+        const float y_top = layout.torso_center.y + body.torso_length * 0.40f;
+        const float y_hem = layout.torso_center.y - body.torso_length * 0.34f;
+        const float chest_rx = body.chest_width * 0.56f + clearance;
+        const float chest_rz = body.chest_depth * 0.82f * curve + clearance;
+        const float waist_rx = body.waist_width * 0.58f + clearance;
+        const float waist_rz = body.waist_depth * 0.58f * curve + clearance;
+        const std::vector<TorsoPlateSample> samples = {
+            {y_top, chest_rx * 0.86f, chest_rz * 0.74f, 0.006f},
+            {y_top - (y_top - y_hem) * 0.18f, chest_rx * 0.98f, chest_rz * 0.96f, 0.016f},
+            {y_top - (y_top - y_hem) * 0.38f, chest_rx, chest_rz, 0.028f},
+            {y_top - (y_top - y_hem) * 0.58f, chest_rx * 0.92f, chest_rz * 0.84f, 0.014f},
+            {y_top - (y_top - y_hem) * 0.80f, waist_rx * 1.04f, waist_rz * 1.04f, 0.006f},
+            {y_hem, waist_rx * 0.98f, waist_rz * 0.96f, 0.004f},
+        };
         add_piece(pieces, "breastplate",
-                  make_elliptical_shell_mesh("breastplate", center, body.chest_width * 0.54f + clearance,
-                                             body.chest_depth * 0.58f * curve + clearance,
-                                             body.waist_width * 0.56f + clearance,
-                                             body.waist_depth * 0.58f * curve + clearance, height, thickness, 228.0f,
-                                             true, 16, 7),
+                  make_torso_plate_mesh("breastplate", 0.0f, 0.0f, samples, thickness, 238.0f, true, 18, 0.038f),
                   params.steel_material, "chest", true);
         if (params.trim) {
-            Mesh ridge = make_oriented_cylinder_mesh("breastplate_trim", center + Vec3{0.0f, height * 0.42f, 0.0f},
-                                                     center + Vec3{0.0f, -height * 0.42f, body.chest_depth * 0.08f},
-                                                     0.008f, 8);
+            const float front_top = samples[1].radius_z + samples[1].keel + 0.004f;
+            const float front_hem = samples.back().radius_z + samples.back().keel + 0.004f;
+            Mesh ridge = make_oriented_cylinder_mesh("breastplate_trim", {0.0f, samples[1].y, front_top},
+                                                     {0.0f, y_hem - 0.028f, front_hem}, 0.006f, 8);
             add_piece(pieces, "breastplate_trim", std::move(ridge), params.trim_material, "chest", true);
         }
     }
 
     if (params.backplate) {
-        const Vec3 center = layout.torso_center + Vec3{0.0f, body.torso_length * 0.04f, 0.0f};
+        const float y_top = layout.torso_center.y + body.torso_length * 0.36f;
+        const float y_hem = layout.torso_center.y - body.torso_length * 0.30f;
+        const float chest_rx = body.chest_width * 0.54f + clearance;
+        const float chest_rz = body.chest_depth * 0.58f * curve + clearance;
+        const float waist_rx = body.waist_width * 0.56f + clearance;
+        const float waist_rz = body.waist_depth * 0.54f * curve + clearance;
+        const std::vector<TorsoPlateSample> samples = {
+            {y_top, chest_rx * 0.90f, chest_rz * 0.86f, 0.002f},
+            {y_top - (y_top - y_hem) * 0.28f, chest_rx, chest_rz, 0.008f},
+            {y_top - (y_top - y_hem) * 0.58f, chest_rx * 0.94f, chest_rz * 0.92f, 0.006f},
+            {y_hem, waist_rx, waist_rz, 0.003f},
+        };
         add_piece(pieces, "backplate",
-                  make_elliptical_shell_mesh("backplate", center, body.chest_width * 0.52f + clearance,
-                                             body.chest_depth * 0.52f * curve + clearance,
-                                             body.waist_width * 0.54f + clearance,
-                                             body.waist_depth * 0.52f * curve + clearance, body.torso_length * 0.66f,
-                                             thickness, 220.0f, false, 16, 6),
+                  make_torso_plate_mesh("backplate", 0.0f, 0.0f, samples, thickness, 228.0f, false, 16, 0.018f),
                   params.steel_material, "chest", true);
     }
 
     if (params.faulds) {
-        const float waist_y = layout.torso_center.y - body.torso_length * 0.34f;
+        const float waist_y = layout.torso_center.y - body.torso_length * 0.32f;
         for (int i = 0; i < params.fauld_count; ++i) {
             const float t = static_cast<float>(i);
-            const Vec3 center{0.0f, waist_y - t * 0.038f, 0.0f};
+            const float y_top = waist_y - t * 0.036f + 0.034f;
+            const float y_hem = y_top - 0.070f;
             const float grow = t * 0.008f;
             const std::string name = "fauld_" + std::to_string(i);
-            add_piece(pieces, name,
-                      make_elliptical_shell_mesh(name, center, body.waist_width * 0.58f + clearance + grow,
-                                                 body.waist_depth * 0.62f * curve + clearance + grow,
-                                                 body.pelvis_width * 0.56f + clearance + grow,
-                                                 body.pelvis_depth * 0.58f * curve + clearance + grow, 0.072f, thickness,
-                                                 250.0f, true, 16, 3),
+            const std::vector<TorsoPlateSample> samples = {
+                {y_top, body.waist_width * 0.58f + clearance + grow, body.waist_depth * 0.62f * curve + clearance + grow,
+                 0.003f},
+                {y_hem, body.pelvis_width * 0.56f + clearance + grow, body.pelvis_depth * 0.58f * curve + clearance + grow,
+                 0.004f},
+            };
+            add_piece(pieces, name, make_torso_plate_mesh(name, 0.0f, 0.0f, samples, thickness, 252.0f, true, 16, 0.012f),
                       i == 0 ? params.steel_material : params.detail_material, "pelvis", true);
         }
     }
@@ -211,15 +254,15 @@ std::vector<PlateArmourPiece> make_plate_armour(const HumanoidParams& body, cons
                                                 curve)),
                       params.steel_material, std::string("shoulder_") + side.suffix, true);
             for (int lame = 0; lame < params.pauldron_lames; ++lame) {
-                const float t0 = 0.08f + static_cast<float>(lame) * 0.070f;
-                const float t1 = t0 + 0.090f;
+                const float t0 = 0.10f + static_cast<float>(lame) * 0.068f;
+                const float t1 = t0 + 0.092f;
                 const std::string name = std::string("pauldron_lame_") + side.suffix + "_" + std::to_string(lame);
+                const float lame_r = arm_r + 0.040f * scale - static_cast<float>(lame) * 0.005f;
                 add_piece(pieces, name,
-                          place(make_wrapped_plate_mesh(name, side.shoulder + arm * (body.upper_arm_length * t0),
-                                                        side.shoulder + arm * (body.upper_arm_length * t1),
-                                                        arm_r + 0.036f * scale - static_cast<float>(lame) * 0.004f,
-                                                        arm_r + 0.030f * scale - static_cast<float>(lame) * 0.004f,
-                                                        thickness, 260.0f, 12, 2, opening)),
+                          place(make_shaped_wrap_mesh(name, side.shoulder + arm * (body.upper_arm_length * t0),
+                                                      side.shoulder + arm * (body.upper_arm_length * t1),
+                                                      lerp_radii(lame_r, lame_r - 0.008f, 2), thickness, 256.0f, 12,
+                                                      opening, 1.06f, 0.92f, 0.006f)),
                           params.detail_material, std::string("shoulder_") + side.suffix, true);
             }
         }
@@ -227,26 +270,29 @@ std::vector<PlateArmourPiece> make_plate_armour(const HumanoidParams& body, cons
         if (params.rerebraces) {
             const std::string name = std::string("rerebrace_") + side.suffix;
             add_piece(pieces, name,
-                      place(make_wrapped_plate_mesh(name, side.shoulder + arm * (body.upper_arm_length * 0.22f),
-                                                    side.elbow - arm * 0.028f, arm_r + 0.012f, arm_r + 0.008f, thickness,
-                                                    330.0f, 12, 4, opening)),
+                      place(make_shaped_wrap_mesh(name, side.shoulder + arm * (body.upper_arm_length * 0.22f),
+                                                  side.elbow - arm * 0.028f,
+                                                  swell_radii(arm_r + 0.016f, arm_r + 0.020f, arm_r + 0.008f, 5),
+                                                  thickness, 300.0f, 14, opening, 1.10f, 0.88f, 0.008f)),
                       params.steel_material, std::string("shoulder_") + side.suffix, true);
         }
 
         if (params.couters) {
             const std::string name = std::string("couter_") + side.suffix;
             add_piece(pieces, name,
-                      place(make_wrapped_plate_mesh(name, side.elbow - arm * 0.070f, side.elbow + forearm * 0.070f,
-                                                    arm_r + 0.028f * scale, arm_r + 0.026f * scale, thickness, 292.0f, 12,
-                                                    3, opening)),
+                      place(make_shaped_wrap_mesh(name, side.elbow - arm * 0.074f, side.elbow + forearm * 0.074f,
+                                                  swell_radii(arm_r + 0.024f * scale, arm_r + 0.040f * scale,
+                                                              arm_r + 0.022f * scale, 4),
+                                                  thickness, 286.0f, 14, opening, 1.12f, 0.90f, 0.012f)),
                       params.detail_material, std::string("elbow_") + side.suffix, true);
         }
 
         if (params.vambraces) {
             const std::string name = std::string("vambrace_") + side.suffix;
             add_piece(pieces, name,
-                      place(make_wrapped_plate_mesh(name, side.elbow + forearm * 0.030f, side.wrist - forearm * 0.012f,
-                                                    arm_r + 0.010f, arm_r * 0.90f, thickness, 330.0f, 12, 4, opening)),
+                      place(make_shaped_wrap_mesh(name, side.elbow + forearm * 0.030f, side.wrist - forearm * 0.012f,
+                                                  swell_radii(arm_r + 0.012f, arm_r + 0.008f, arm_r * 0.88f, 5), thickness,
+                                                  304.0f, 14, opening, 1.08f, 0.88f, 0.007f)),
                       params.steel_material, std::string("elbow_") + side.suffix, true);
         }
 
@@ -259,33 +305,37 @@ std::vector<PlateArmourPiece> make_plate_armour(const HumanoidParams& body, cons
 
             const std::string cuff = std::string("gauntlet_cuff_") + side.suffix;
             add_piece(pieces, cuff,
-                      place(make_wrapped_plate_mesh(cuff, side.wrist - forearm * 0.030f, side.wrist + forearm * 0.034f,
-                                                    arm_r * 0.94f, arm_r * 1.00f, thickness, 318.0f, 12, 2, opening)),
+                      place(make_shaped_wrap_mesh(cuff, side.wrist - forearm * 0.034f, side.wrist + forearm * 0.038f,
+                                                  lerp_radii(arm_r * 0.92f, arm_r * 1.06f, 3), thickness, 322.0f, 12,
+                                                  opening, 1.04f, 0.96f)),
                       params.detail_material, std::string("wrist_") + side.suffix, true);
         }
 
         if (params.cuisses) {
             const std::string name = std::string("cuisse_") + side.suffix;
             add_piece(pieces, name,
-                      place(make_wrapped_plate_mesh(name, side.hip + thigh * 0.040f, side.knee - thigh * 0.032f,
-                                                    leg_r + 0.014f, leg_r + 0.008f, thickness, 330.0f, 14, 5, opening)),
+                      place(make_shaped_wrap_mesh(name, side.hip + thigh * 0.036f, side.knee - thigh * 0.030f,
+                                                  swell_radii(leg_r + 0.020f, leg_r + 0.016f, leg_r + 0.008f, 6),
+                                                  thickness, 304.0f, 16, opening, 1.12f, 0.88f, 0.010f)),
                       params.steel_material, std::string("hip_") + side.suffix, true);
         }
 
         if (params.poleyns) {
             const std::string name = std::string("poleyn_") + side.suffix;
             add_piece(pieces, name,
-                      place(make_wrapped_plate_mesh(name, side.knee - thigh * 0.080f, side.knee + shin * 0.080f,
-                                                    leg_r + 0.032f * scale, leg_r + 0.030f * scale, thickness, 292.0f, 12,
-                                                    3, opening)),
+                      place(make_shaped_wrap_mesh(name, side.knee - thigh * 0.084f, side.knee + shin * 0.084f,
+                                                  swell_radii(leg_r + 0.026f * scale, leg_r + 0.044f * scale,
+                                                              leg_r + 0.024f * scale, 4),
+                                                  thickness, 286.0f, 14, opening, 1.14f, 0.90f, 0.014f)),
                       params.detail_material, std::string("knee_") + side.suffix, true);
         }
 
         if (params.greaves) {
             const std::string name = std::string("greave_") + side.suffix;
             add_piece(pieces, name,
-                      place(make_wrapped_plate_mesh(name, side.knee + shin * 0.032f, side.ankle - shin * 0.012f,
-                                                    leg_r + 0.012f, leg_r * 0.92f, thickness, 330.0f, 14, 5, opening)),
+                      place(make_shaped_wrap_mesh(name, side.knee + shin * 0.030f, side.ankle - shin * 0.010f,
+                                                  swell_radii(leg_r + 0.010f, leg_r + 0.016f, leg_r * 0.86f, 6), thickness,
+                                                  304.0f, 16, opening, 1.06f, 0.92f, 0.006f)),
                       params.steel_material, std::string("knee_") + side.suffix, true);
         }
 
@@ -298,10 +348,10 @@ std::vector<PlateArmourPiece> make_plate_armour(const HumanoidParams& body, cons
                 const std::string name = lame == 0 ? std::string("sabaton_") + side.suffix
                                                    : std::string("sabaton_lame_") + side.suffix + "_" + std::to_string(lame);
                 add_piece(pieces, name,
-                          place(make_wrapped_plate_mesh(name, pcw::lerp(heel, toe, t0), pcw::lerp(heel, toe, std::min(t1, 1.0f)),
-                                                        (body.foot_width * 0.62f + clearance) * scale,
-                                                        (body.foot_width * 0.54f + clearance) * scale, thickness, 250.0f,
-                                                        12, 2, 90.0f)),
+                          place(make_shaped_wrap_mesh(name, pcw::lerp(heel, toe, t0), pcw::lerp(heel, toe, std::min(t1, 1.0f)),
+                                                      lerp_radii((body.foot_width * 0.64f + clearance) * scale,
+                                                                 (body.foot_width * 0.50f + clearance) * scale, 2),
+                                                      thickness, 258.0f, 12, 90.0f, 1.08f, 0.86f)),
                           lame == 0 ? params.steel_material : params.detail_material,
                           std::string("foot_") + side.suffix, true);
             }

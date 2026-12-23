@@ -6,7 +6,7 @@ The audit itself included no character implementation. Existing character functi
 
 ## Implementation status
 
-Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 added a reusable layered plate armour kit and a generic armoured humanoid demonstration. Milestone 9B.5 added reusable clothing underlayers and an asymmetric mantle. Milestone 9B.6 added reusable hair and beard generators and unhelmeted head-detail demonstrations. Milestone 9B.7 assembled the unhelmeted and helmeted Solace Justiciar loadouts from those reusable systems. Milestone 9B.8 refined the assembled Justiciar head, underlayer shoulder closure, armour and helmet fit, mantle clearance, and armed presentation. The modular warrior still uses its original cloth, metal, and primitive armour path.
+Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 added a reusable layered plate armour kit and a generic armoured humanoid demonstration. Milestone 9B.5 added reusable clothing underlayers and an asymmetric mantle. Milestone 9B.6 added reusable hair and beard generators and unhelmeted head-detail demonstrations. Milestone 9B.7 assembled the unhelmeted and helmeted Solace Justiciar loadouts from those reusable systems. Milestone 9B.8 refined the assembled Justiciar head, underlayer shoulder closure, armour and helmet fit, mantle clearance, and armed presentation. Milestone 9B.9 refined the armour and equipment shapes: a profiled breastplate, shaped limb plates, a solid round shield, a tapered one-handed sword, and a more practical helmet silhouette. The modular warrior still uses its original cloth, metal, and primitive armour path.
 
 ## Authority and scope
 
@@ -490,6 +490,19 @@ This milestone is now implemented. The deformable head, hair, and beard share `s
 
 Remaining differences from the reference include the stylised face without eyes or sculpted lips, simplified hard-surface plates, the A-pose bind stance, a remaining lower-armpit strip, and the bind-pose mantle drape.
 
+### Milestone 9B.9 — Justiciar armour and equipment shape refinement
+
+Goal: improve the geometry of the existing armour and equipment so the assembled character approaches the reference silhouette.
+
+- Profiled breastplate and backplate with chest convexity, waist taper, and a shaped lower edge
+- Pauldron caps and shaped arm and leg plates rather than uniform cylinders
+- A solid round shield with a dark face, rolled rim, and seated boss
+- A tapered one-handed sword and a more practical enclosed helmet with the established T visor
+
+This milestone is now implemented. The reusable plate, shield, sword, and helmet generators produce the shaped geometry. Justiciar specifications keep the same skeleton, attachments, materials, and armed presentation. Bind-pose exports stay in the bind pose.
+
+Remaining differences from the reference include the stylised face, limb plates that still read as simplified wraps, the A-pose bind stance, a remaining lower-armpit strip, and the bind-pose mantle drape.
+
 ## 6. Testing strategy
 
 Keep the existing CTest suite as regression cover. Add tests beside each new capability.
@@ -581,6 +594,6 @@ The modular warrior assets should remain available and unchanged in role.
 
 ## First implementation milestone
 
-The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3 through 9B.8 have since added the equipment generators, the layered plate kit, clothing underlayers, the asymmetric mantle, reusable hair and beard masses, the assembled Justiciar loadouts, and a visual refinement pass on that assembled character.
+The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3 through 9B.9 have since added the equipment generators, the layered plate kit, clothing underlayers, the asymmetric mantle, reusable hair and beard masses, the assembled Justiciar loadouts, a visual refinement pass, and a shape-refinement pass on the armour and equipment.
 
-The next reconstruction step is further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and closer armour silhouette against the reference. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+The next reconstruction step is further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and closer limb-plate articulation against the reference. Do not add AI interpretation or a workshop UI unless that later stage is requested.

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.9.7
+    VERSION 0.9.8
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )

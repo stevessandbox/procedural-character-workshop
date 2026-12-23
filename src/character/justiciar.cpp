@@ -25,9 +25,9 @@ AttachmentPoint* find_mutable_attachment(std::vector<AttachmentPoint>& points, c
 void configure_justiciar_attachments(CharacterSpec& spec) {
     spec.attachments = make_humanoid_attachment_points();
     const HumanoidLayout layout = layout_humanoid(spec.body);
-    const float breast_center_y = layout.torso_center.y + spec.body.torso_length * 0.06f;
+    const float breast_center_y = layout.torso_center.y + spec.body.torso_length * 0.08f;
     const float breast_front =
-        spec.body.chest_depth * 0.58f * spec.plate_armour.curvature + spec.plate_armour.clearance;
+        spec.body.chest_depth * 0.82f * spec.plate_armour.curvature + spec.plate_armour.clearance + 0.028f;
 
     if (AttachmentPoint* chest = find_mutable_attachment(spec.attachments, "chest_front")) {
         // Seat the emblem on the breastplate rather than the default chest-bone offset.
@@ -35,7 +35,7 @@ void configure_justiciar_attachments(CharacterSpec& spec) {
     }
     if (AttachmentPoint* forearm = find_mutable_attachment(spec.attachments, "left_forearm")) {
         // Keep the shield on the left forearm, slightly farther out so the rim clears the vambrace.
-        forearm->local.translation = {0.072f, 0.118f, 0.012f};
+        forearm->local.translation = {0.086f, 0.118f, 0.072f};
     }
     if (AttachmentPoint* hand = find_mutable_attachment(spec.attachments, "right_hand")) {
         hand->local.translation = {0.0f, 0.022f, -0.030f};
@@ -114,14 +114,18 @@ CharacterSpec make_solace_justiciar_spec() {
 
     ShieldParams shield;
     shield.diameter = 0.64f;
+    shield.depth = 0.078f;
+    shield.rim_thickness = 0.015f;
+    shield.radial_details = false;
+    shield.concentric_details = false;
     spec.equipment.push_back(make_shield_item("left_forearm", shield));
 
     SwordParams sword;
     spec.equipment.push_back(make_refined_sword_item("right_hand", sword));
 
     EmblemParams emblem;
-    emblem.width = 0.128f;
-    emblem.height = 0.148f;
+    emblem.width = 0.112f;
+    emblem.height = 0.130f;
     spec.equipment.push_back(make_emblem_item("chest_front", emblem));
 
     configure_justiciar_attachments(spec);
@@ -138,10 +142,10 @@ CharacterSpec make_solace_justiciar_helmeted_spec() {
     helmet.width = spec.body.head_width * 1.26f;
     helmet.height = spec.body.head_height * 1.34f;
     helmet.depth = spec.body.head_depth * 1.42f;
-    helmet.crown_roundness = 0.82f;
-    helmet.visor_width = spec.body.head_width * 0.52f;
-    helmet.visor_height = 0.010f;
-    helmet.slit_stem = 0.036f;
+    helmet.crown_roundness = 0.74f;
+    helmet.visor_width = spec.body.head_width * 0.58f;
+    helmet.visor_height = 0.016f;
+    helmet.slit_stem = 0.042f;
     spec.equipment.push_back(make_helmet_item("head", helmet));
     return spec;
 }

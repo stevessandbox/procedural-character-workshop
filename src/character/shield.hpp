@@ -10,12 +10,12 @@ namespace pcw {
 
 struct ShieldParams {
     float diameter = 0.62f;
-    float depth = 0.055f;
-    float rim_thickness = 0.018f;
-    float boss_radius = 0.055f;
-    float boss_height = 0.028f;
-    bool radial_details = true;
-    bool concentric_details = true;
+    float depth = 0.072f;
+    float rim_thickness = 0.016f;
+    float boss_radius = 0.058f;
+    float boss_height = 0.030f;
+    bool radial_details = false;
+    bool concentric_details = false;
     int segments = 24;
     std::string face_material = "steel_blackened";
     std::string rim_material = "gold_worn";

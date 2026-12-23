@@ -68,7 +68,7 @@ CMake targets:
 | `pcw_generate_armour` | Stage 9B.4 plate kit and generic armoured humanoid demonstration |
 | `pcw_generate_mantle` | Stage 9B.5 underlayer, mantle, and generic mantled humanoid demonstration |
 | `pcw_generate_head` | Stage 9B.6 hair, beard, and unhelmeted or helmeted head-detail demonstration |
-| `pcw_generate_justiciar` | Stage 9B.8 unhelmeted, helmeted, and armed Solace Justiciar demonstration |
+| `pcw_generate_justiciar` | Stage 9B.9 unhelmeted, helmeted, and armed Solace Justiciar demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -570,7 +570,7 @@ The kit contains:
 - Shoulders and arms: shaped pauldrons, layered shoulder lames, rerebraces, couters, vambraces, gauntlets, and gauntlet cuffs
 - Legs: cuisses, poleyns, greaves, and overlapping sabaton lames
 
-Torso plates use elliptical shells with configurable width, height, curvature, and thickness. Limb plates wrap a tapered shell around the assigned bone axis. Joint cops are shorter, larger-radius plates that overlap the neighbouring limb plates. The gorget drops farther toward the breastplate, pauldrons sit slightly higher and broader, and couters, poleyns, and gauntlet cuffs cover a little more of the joint and wrist. Gauntlets inflate the existing articulated hand mesh. Left and right pieces can take independent scale and offset values.
+Torso plates use profiled shells with a convex chest, waist taper, centre keel, and a shaped lower edge. Limb plates wrap a shaped shell around the assigned bone axis, with a radius profile, oval cross-section, and a modest front keel. Joint cops are shorter plates with a mid-joint bulge that overlap the neighbouring limb plates. Pauldrons combine a rounded shoulder cap with overlapping lames. Gauntlets inflate the existing articulated hand mesh. Left and right pieces can take independent scale and offset values.
 
 Each generated piece stores its own mesh, material name, and target bone. Assembly assigns those materials explicitly and binds rigid plates to the stored bone. Gauntlets stay skinned to the hand. Default materials are `steel_blackened` for main plates and `steel_weathered` for cops and lames. Optional trim can use `gold_worn`.
 
@@ -586,13 +586,13 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 ### Hard-surface equipment
 
-`make_helmet_parts` builds an enclosed helm in `head` attachment space: rounded crown, visor plates with a narrow T-shaped slit, optional structural ridges, and optional trim. `helmet_params_from_humanoid` sizes the helm from head proportions and leaves enough depth for the refined nose. The helmet remains removable equipment.
+`make_helmet_parts` builds an enclosed helm in `head` attachment space: a practical crown and chin profile, visor plates with a narrow T-shaped slit, optional structural ridges, and optional trim. `helmet_params_from_humanoid` sizes the helm from head proportions and leaves enough depth for the refined nose. The helmet remains removable equipment.
 
-`make_shield_parts` builds a slightly convex round face, raised boss, outer rim, and optional radial or concentric details. The shield is authored with its face along local `+Z` and is intended for `left_forearm`.
+`make_shield_parts` builds a solid round shield: a convex dark face, closed back and side wall, rolled outer rim, and a boss seated on the face. Optional radial or concentric details remain available. The shield is authored with its face along local `+Z` and is intended for `left_forearm`.
 
 `make_emblem_parts` builds a raised cross-like insignia with a circular centre. It attaches to `chest_front`. The motif is a visual fitting and is not locked lore.
 
-`make_refined_sword_parts` keeps the existing grip origin and axis, and splits the sword into blade, leather grip, gold guard, pommel, and grip fittings. `make_sword_item` still produces the modular warrior's single metal sword mesh, now with a pommel, fuller, and simple guard fittings.
+`make_refined_sword_parts` keeps the existing grip origin and axis, and splits the sword into a tapered blade, leather grip, gold guard, disc pommel, and grip fittings. `make_sword_item` still produces the modular warrior's single metal sword mesh, now with the same tapered blade, disc pommel, fuller, and simple guard fittings.
 
 ### Materials
 
@@ -627,11 +627,11 @@ The exported files are `justiciar_unhelmeted.glb`, `justiciar_helmeted.glb`, `ju
 - Primitive warrior clothing is inflated body geometry. Underlayers and the mantle are shaped garment shells, not simulated cloth.
 - The modular warrior still uses the primitive armour path. The plate kit is a separate reusable loadout.
 - The assembled export stays in the bind pose. Named hand poses and IK are applied later to a copied pose.
-- Helmet, shield, emblem, sword, and plate generators are simplified hard-surface constructions, not production-film armour.
+- Helmet, shield, emblem, sword, and plate generators are shaped hard-surface constructions, not production-film armour.
 - Rigid plates can open small gaps at extreme elbow or knee bends.
 - Hair and beard are readable mass shells fitted to the refined head surface. They are not strand cards, grooms, or facial anatomy.
 - The deformable head has modest stylised facial structure. It has no eyeballs, lips, wrinkles, or facial animation.
-- The assembled Justiciar uses the existing simplified generators. It is a refined loadout, not a finished production character.
+- The assembled Justiciar uses the shaped armour and equipment generators. It is a refined loadout, not a finished production character.
 - The mantle is a bind-pose drape. It follows existing bones and does not yet have dedicated mantle joints or cloth simulation.
 - Helmeted assembly omits hair and beard so those volumes do not occupy the same space as the enclosed helm.
 - Bind-pose sword placement follows the right-hand attachment. The armed presentation uses the existing grip and IK systems on a copied pose.

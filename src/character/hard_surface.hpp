@@ -29,6 +29,25 @@ Mesh make_elliptical_shell_mesh(const std::string& name, Vec3 center, float radi
                                 float radius_x_bottom, float radius_z_bottom, float height, float thickness,
                                 float arc_degrees, bool front, int segments = 16, int rings = 6);
 
+// One horizontal sample of a shaped torso plate. Samples run from the upper edge to the lower edge.
+struct TorsoPlateSample {
+    float y = 0.0f;
+    float radius_x = 0.0f;
+    float radius_z = 0.0f;
+    float keel = 0.0f;
+};
+
+// Profiled torso plate with optional centre keel and a shaped lower edge.
+// `hem_drop` lowers the centre of the last sample.
+Mesh make_torso_plate_mesh(const std::string& name, float center_x, float center_z,
+                           const std::vector<TorsoPlateSample>& samples, float thickness, float arc_degrees, bool front,
+                           int segments = 16, float hem_drop = 0.0f);
+
+// Wrapped plate with a per-ring radius profile. `radii` must contain rings + 1 entries.
+Mesh make_shaped_wrap_mesh(const std::string& name, Vec3 start, Vec3 end, const std::vector<float>& radii, float thickness,
+                           float wrap_degrees = 300.0f, int segments = 14, float wrap_offset_degrees = 0.0f,
+                           float oval_x = 1.0f, float oval_z = 1.0f, float keel = 0.0f);
+
 void validate_generated_mesh(const Mesh& mesh, const std::string& label);
 
 }  // namespace pcw

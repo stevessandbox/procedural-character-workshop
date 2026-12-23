@@ -179,6 +179,14 @@ int main() {
         expect_true(std::fabs(span_x - shield_params.diameter) < 0.04f && std::fabs(span_y - shield_params.diameter) < 0.04f,
                     "shield diameter matches the requested size");
         expect_true(max.z - min.z > shield_params.depth * 0.3f, "shield keeps a usable depth");
+        if (shield_face != nullptr) {
+            const pcw::Vec3 face_min = mesh_min(shield_face->mesh);
+            const pcw::Vec3 face_max = mesh_max(shield_face->mesh);
+            expect_true(face_max.x - face_min.x > shield_params.diameter * 0.86f &&
+                            face_max.y - face_min.y > shield_params.diameter * 0.86f,
+                        "shield face covers a solid round body");
+            expect_true(face_max.z - face_min.z > shield_params.depth * 0.45f, "shield body keeps substantial thickness");
+        }
         const pcw::EquipmentPart* details = find_part(shield_parts, "shield_detail");
         if (details != nullptr) {
             const pcw::Vec3 detail_min = mesh_min(details->mesh);
@@ -220,6 +228,24 @@ int main() {
     expect_true(find_part(sword_parts, "sword_grip")->material == "leather_dark" &&
                     find_part(sword_parts, "sword_guard")->material == "gold_worn",
                 "refined sword uses explicit leather and gold materials");
+    if (find_part(sword_parts, "sword") != nullptr) {
+        const pcw::Mesh& blade = find_part(sword_parts, "sword")->mesh;
+        float base_width = 0.0f;
+        float tip_width = 0.0f;
+        const pcw::Vec3 blade_min = mesh_min(blade);
+        const pcw::Vec3 blade_max = mesh_max(blade);
+        for (const pcw::Vertex& vertex : blade.vertices) {
+            if (vertex.position.y < blade_min.y + 0.08f) {
+                base_width = std::max(base_width, std::fabs(vertex.position.x));
+            }
+            if (vertex.position.y > blade_max.y - 0.08f) {
+                tip_width = std::max(tip_width, std::fabs(vertex.position.x));
+            }
+        }
+        expect_true(base_width > tip_width + 0.004f, "refined sword blade tapers toward the tip");
+        expect_true(blade_max.y - blade_min.y > 0.60f && blade_max.y - blade_min.y < 0.90f,
+                    "refined sword keeps one-handed blade proportions");
+    }
 
     pcw::CharacterSpec warrior = pcw::make_modular_warrior_spec();
     const pcw::AssembledCharacter assembled_warrior = pcw::assemble_character(warrior);

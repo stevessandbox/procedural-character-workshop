@@ -1430,3 +1430,105 @@ A temporary three.js viewer opened the Stage 9B.8 assets:
 ### Next action
 
 Continue only when asked. The next reconstruction step is further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and closer armour silhouette against the reference. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.9 Solace Justiciar armour and equipment shape refinement
+
+Refined the geometry of the existing Solace Justiciar armour and equipment. This is a shape milestone, not a new construction system. The bind pose, skeleton, attachments, grip solver, and assembly path stay in place. Generic generators remain independent of Justiciar identity. The modular warrior still uses its original primitive armour path, with the shared sword mesh now using the tapered blade.
+
+### Pre-work review
+
+README, architecture notes, the development log, the reconstruction plan, and the armour, shield, sword, helmet, mantle, and Justiciar generators were reviewed before implementation. The Stage 9B.8 assets were then inspected against the Knight Templar turnaround. The largest differences were geometric rather than material or placement failures: the breastplate was a flat elliptical panel, limb plates were uniform wraps, the shield read as an exposed hoop, the sword used a rectangular blade, and the helmet remained a rounded lathe shell with applied visor boxes. Materials already followed the worn hierarchy. Shield and sword attachments were working.
+
+### Work completed
+
+- Added profiled torso-plate and shaped-wrap helpers. The breastplate and backplate now use a convex chest, waist taper, centre keel, and shaped lower edge. Faulds follow the same torso construction.
+- Pauldrons use a larger rounded cap and overlapping lames. Rerebraces, couters, vambraces, cuffs, cuisses, poleyns, greaves, and sabatons use radius profiles, oval sections, and modest front keels.
+- Rebuilt the shield as a solid round body with a dark face, closed back and wall, rolled rim, and a seated boss. Justiciar shield details stay off so the face remains readable.
+- Replaced the rectangular sword blade with a tapered diamond section and pointed tip. The grip origin, axis, radius, and length stay compatible with the existing grip solver. The pommel is a disc rather than a sphere.
+- Refined the helmet crown and chin profile and reseated the T visor so the slit remains readable. Ornament stays restrained.
+- Raised blackened and weathered steel roughness slightly so major plates are less uniformly shiny than the gold fittings.
+- Updated armour, equipment, and Justiciar tests for breastplate shaping, cuisse taper, solid shield coverage, blade taper, and Justiciar shield construction.
+- Updated README, architecture notes, and the Justiciar reconstruction plan. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_primitives.exe assets\generated
+build\pcw_generate_humanoid.exe assets\generated
+build\pcw_animate_humanoid.exe assets\generated
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+build\pcw_generate_equipment.exe assets\generated
+build\pcw_generate_armour.exe assets\generated
+build\pcw_generate_mantle.exe assets\generated
+build\pcw_generate_head.exe assets\generated
+build\pcw_generate_justiciar.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.8
+Stage: Stage 9B.9 - Solace Justiciar armour and equipment shape refinement
+Refined the Solace Justiciar armour, shield, helmet, and sword geometry.
+```
+
+CTest:
+
+```text
+1/15 Test  #1: foundation .......................   Passed    0.22 sec
+2/15 Test  #2: geometry .........................   Passed    0.20 sec
+3/15 Test  #3: export ...........................   Passed    0.21 sec
+4/15 Test  #4: humanoid .........................   Passed    0.20 sec
+5/15 Test  #5: skeleton .........................   Passed    0.21 sec
+6/15 Test  #6: animation ........................   Passed    0.22 sec
+7/15 Test  #7: skinning .........................   Passed    0.21 sec
+8/15 Test  #8: character ........................   Passed    0.24 sec
+9/15 Test  #9: ik ...............................   Passed    0.24 sec
+10/15 Test #10: grips ............................   Passed    0.25 sec
+11/15 Test #11: equipment ........................   Passed    0.24 sec
+12/15 Test #12: armour ...........................   Passed    0.24 sec
+13/15 Test #13: mantle ...........................   Passed    0.26 sec
+14/15 Test #14: head .............................   Passed    0.25 sec
+15/15 Test #15: justiciar ........................   Passed    0.28 sec
+100% tests passed, 0 tests failed out of 15
+```
+
+Generated samples include the unhelmeted, helmeted, animated, and armed Justiciar files, plus regenerated primitive, humanoid, warrior, IK, grip, equipment, plate-armour, mantle, and head-detail assets.
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for all 44 generated GLB files.
+
+A temporary three.js viewer opened the Stage 9B.9 assets:
+
+- The breastplate now has a visible chest projection in side view, a waist taper, and a shaped lower edge. From the front it still reads flatter than the reference globose plate
+- Pauldrons have a larger rounded cap. Arm and leg plates taper and swell, but still read as simplified wraps rather than fully articulated plate
+- The shield now reads as a solid dark round shield with a gold rim and central boss from front, side, rear, and three-quarter views
+- The sword keeps a one-handed grip and now has a tapered pointed blade
+- The helmet keeps the enclosed silhouette and a readable T visor, with a less spherical crown
+- Bind-pose, walk, IK, grip, and armed presentation checks remained compatible. The shield stays on the left forearm and the sword stays in the right hand
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- The refined head is still a stylised mass. It has no eyes, lips, or facial animation.
+- A lower armpit strip can still show. Further closure was not forced, because it would risk torso intersection or weaker shoulder deformation.
+- Limb plates still read as simplified wraps. Pauldron lames and knee cops are clearer than before, but they are not yet fully articulated plate.
+- The breastplate is shaped, but the front view still looks flatter than the reference chest.
+- Bind-pose stance remains the A-pose. The armed presentation is a separate copied pose.
+- Rigid plates can open small gaps at elbow or knee bends.
+- The mantle remains a bind-pose drape.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is closer limb-plate articulation and remaining Justiciar likeness work: facial readability and lower-armpit closure if a stable deformation path appears. Do not add AI interpretation or a workshop UI unless that later stage is requested.

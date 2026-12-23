@@ -178,6 +178,43 @@ int main() {
                     mesh_rigid_to_bone(unhelmeted, "sword", "hand_right") &&
                     mesh_rigid_to_bone(unhelmeted, "chest_emblem", "chest"),
                 "Justiciar plates, hair, shield, sword, and emblem bind to the intended bones");
+    const pcw::Mesh* assembled_breast = find_mesh(unhelmeted.skinned.model, "breastplate");
+    const pcw::Mesh* assembled_shield = find_mesh(unhelmeted.skinned.model, "shield");
+    if (assembled_breast != nullptr) {
+        float chest_front = -1.0e9f;
+        float waist_front = -1.0e9f;
+        for (const pcw::Vertex& vertex : assembled_breast->vertices) {
+            if (std::fabs(vertex.position.x) < 0.03f && vertex.position.y > 1.34f && vertex.position.y < 1.46f) {
+                chest_front = std::max(chest_front, vertex.position.z);
+            }
+            if (std::fabs(vertex.position.x) < 0.03f && vertex.position.y < 1.22f) {
+                waist_front = std::max(waist_front, vertex.position.z);
+            }
+        }
+        expect_true(chest_front > waist_front + 0.012f, "Justiciar breastplate keeps a convex chest and tapered waist");
+    } else {
+        expect_true(false, "Justiciar breastplate keeps a convex chest and tapered waist");
+    }
+    if (assembled_shield != nullptr) {
+        pcw::Vec3 shield_min = assembled_shield->vertices.front().position;
+        pcw::Vec3 shield_max = shield_min;
+        for (const pcw::Vertex& vertex : assembled_shield->vertices) {
+            shield_min.x = std::min(shield_min.x, vertex.position.x);
+            shield_min.y = std::min(shield_min.y, vertex.position.y);
+            shield_min.z = std::min(shield_min.z, vertex.position.z);
+            shield_max.x = std::max(shield_max.x, vertex.position.x);
+            shield_max.y = std::max(shield_max.y, vertex.position.y);
+            shield_max.z = std::max(shield_max.z, vertex.position.z);
+        }
+        expect_true(shield_max.x - shield_min.x > 0.54f && shield_max.y - shield_min.y > 0.54f &&
+                        shield_max.z - shield_min.z > 0.04f,
+                    "Justiciar shield reads as a solid round body on the left forearm");
+        expect_true(find_mesh(unhelmeted.skinned.model, "shield_detail") == nullptr,
+                    "Justiciar shield omits oversized radial decoration");
+    } else {
+        expect_true(false, "Justiciar shield reads as a solid round body on the left forearm");
+        expect_true(false, "Justiciar shield omits oversized radial decoration");
+    }
 
     const pcw::AssembledCharacter helmeted = pcw::assemble_character(helmeted_spec);
     expect_true(pcw::validate_model(helmeted.skinned.model).ok(), "assembled helmeted Justiciar validates");

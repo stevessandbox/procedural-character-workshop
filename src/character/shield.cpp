@@ -6,8 +6,10 @@
 #include "geometry/primitives.hpp"
 #include "skeleton/transform.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <utility>
 
 namespace pcw {
 namespace {
@@ -20,6 +22,15 @@ void require(bool condition, const std::string& message) {
 
 void face_forward(Mesh& mesh) {
     rotate_mesh(mesh, quat_from_axis_angle({1.0f, 0.0f, 0.0f}, conventions::kPi * 0.5f));
+}
+
+void reverse_winding(Mesh& mesh) {
+    for (Vertex& vertex : mesh.vertices) {
+        vertex.normal = vertex.normal * -1.0f;
+    }
+    for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+        std::swap(mesh.indices[i + 1], mesh.indices[i + 2]);
+    }
 }
 
 EquipmentPart make_part(const std::string& name, Mesh mesh, const std::string& material) {
@@ -48,32 +59,34 @@ std::vector<EquipmentPart> make_shield_parts(const ShieldParams& params) {
     validate_shield_params(params);
 
     const float radius = params.diameter * 0.5f;
-    const float inner_rim = std::max(radius - params.rim_thickness, radius * 0.7f);
+    const float face_radius = std::max(radius - params.rim_thickness * 0.28f, radius * 0.88f);
+    const float wall_height = params.depth * 0.62f;
 
-    Mesh face = make_convex_disc_mesh("shield", inner_rim, params.depth * 0.55f, 7, params.segments);
-    CylinderParams back;
-    back.name = "shield_back";
-    back.radius = inner_rim;
-    back.height = params.depth * 0.22f;
-    back.segments = params.segments;
-    back.center = {0.0f, -params.depth * 0.08f, 0.0f};
-    append_mesh(face, make_cylinder(back));
+    Mesh face = make_convex_disc_mesh("shield", face_radius, params.depth * 0.48f, 8, params.segments);
+    reverse_winding(face);
+    Mesh back = make_convex_disc_mesh("shield_back", face_radius * 0.98f, 0.0f, 4, params.segments);
+    rotate_mesh(back, quat_from_axis_angle({1.0f, 0.0f, 0.0f}, conventions::kPi));
+    translate_mesh(back, {0.0f, -wall_height, 0.0f});
+    append_mesh(face, back);
+
+    CylinderParams wall;
+    wall.name = "shield_wall";
+    wall.radius = face_radius;
+    wall.height = wall_height;
+    wall.segments = params.segments;
+    wall.center = {0.0f, -wall_height * 0.5f, 0.0f};
+    append_mesh(face, make_cylinder(wall));
     face_forward(face);
-    translate_mesh(face, {0.0f, 0.0f, params.depth * 0.18f});
+    translate_mesh(face, {0.0f, 0.0f, params.depth * 0.10f});
 
-    Mesh rim = make_ring_mesh("shield_rim", radius, inner_rim, params.depth * 0.42f, params.segments);
+    Mesh rim = make_ring_mesh("shield_rim", radius, face_radius * 0.985f, params.depth * 0.38f, params.segments);
     face_forward(rim);
-    translate_mesh(rim, {0.0f, 0.0f, params.depth * 0.22f});
+    translate_mesh(rim, {0.0f, 0.0f, params.depth * 0.16f});
 
-    UvSphereParams boss;
-    boss.name = "shield_boss";
-    boss.radius = params.boss_radius;
-    boss.segments = 14;
-    boss.rings = 8;
-    Mesh boss_mesh = make_uv_sphere(boss);
-    scale_mesh(boss_mesh, {1.0f, params.boss_height / params.boss_radius, 1.0f});
+    Mesh boss_mesh = make_convex_disc_mesh("shield_boss", params.boss_radius, params.boss_height, 6, 16);
+    reverse_winding(boss_mesh);
     face_forward(boss_mesh);
-    translate_mesh(boss_mesh, {0.0f, 0.0f, params.depth * 0.55f + params.boss_height * 0.35f});
+    translate_mesh(boss_mesh, {0.0f, 0.0f, params.depth * 0.52f});
 
     std::vector<EquipmentPart> parts;
     parts.push_back(make_part("shield", std::move(face), params.face_material));
@@ -84,9 +97,9 @@ std::vector<EquipmentPart> make_shield_parts(const ShieldParams& params) {
         Mesh details;
         details.name = "shield_detail";
         if (params.concentric_details) {
-            Mesh ring = make_ring_mesh("shield_ring", inner_rim * 0.62f, inner_rim * 0.56f, 0.006f, params.segments);
+            Mesh ring = make_ring_mesh("shield_ring", face_radius * 0.58f, face_radius * 0.54f, 0.005f, params.segments);
             face_forward(ring);
-            translate_mesh(ring, {0.0f, 0.0f, params.depth * 0.48f});
+            translate_mesh(ring, {0.0f, 0.0f, params.depth * 0.50f});
             append_mesh(details, ring);
         }
         if (params.radial_details) {
@@ -94,11 +107,11 @@ std::vector<EquipmentPart> make_shield_parts(const ShieldParams& params) {
                 const float angle = conventions::kPi * 0.25f * static_cast<float>(i);
                 CubeParams bar;
                 bar.name = "shield_bar";
-                bar.size = {0.008f, inner_rim * 0.42f, 0.006f};
-                bar.center = {0.0f, inner_rim * 0.38f, 0.0f};
+                bar.size = {0.006f, face_radius * 0.36f, 0.004f};
+                bar.center = {0.0f, face_radius * 0.34f, 0.0f};
                 Mesh mesh = make_cube(bar);
                 rotate_mesh(mesh, quat_from_axis_angle({0.0f, 0.0f, 1.0f}, angle));
-                translate_mesh(mesh, {0.0f, 0.0f, params.depth * 0.46f});
+                translate_mesh(mesh, {0.0f, 0.0f, params.depth * 0.48f});
                 append_mesh(details, mesh);
             }
         }

@@ -215,6 +215,30 @@ int main() {
         expect_true(front_max.z > 0.08f && back_min.z < -0.08f, "breastplate and backplate occupy distinct front and rear volumes");
         expect_true(front_max.x - mesh_min(breastplate->mesh).x > body.chest_width,
                     "breastplate width covers the chest silhouette");
+        float chest_front = -1.0e9f;
+        float waist_front = -1.0e9f;
+        float hem_centre_y = 1.0e9f;
+        float hem_side_y = 1.0e9f;
+        const float mid_y = (mesh_min(breastplate->mesh).y + mesh_max(breastplate->mesh).y) * 0.5f + 0.04f;
+        const float waist_y = mesh_min(breastplate->mesh).y + 0.05f;
+        for (const pcw::Vertex& vertex : breastplate->mesh.vertices) {
+            if (std::fabs(vertex.position.x) < 0.03f && std::fabs(vertex.position.y - mid_y) < 0.04f) {
+                chest_front = std::max(chest_front, vertex.position.z);
+            }
+            if (std::fabs(vertex.position.x) < 0.03f && vertex.position.y < waist_y) {
+                waist_front = std::max(waist_front, vertex.position.z);
+            }
+            if (vertex.position.y < mesh_min(breastplate->mesh).y + 0.04f) {
+                if (std::fabs(vertex.position.x) < 0.03f) {
+                    hem_centre_y = std::min(hem_centre_y, vertex.position.y);
+                }
+                if (std::fabs(vertex.position.x) > body.chest_width * 0.28f) {
+                    hem_side_y = std::min(hem_side_y, vertex.position.y);
+                }
+            }
+        }
+        expect_true(chest_front > waist_front + 0.012f, "breastplate has a convex chest and a tapered waist");
+        expect_true(hem_centre_y < hem_side_y - 0.008f, "breastplate lower edge drops at the centre");
     } else {
         expect_true(false, "breastplate and backplate occupy distinct front and rear volumes");
         expect_true(false, "breastplate width covers the chest silhouette");
@@ -286,6 +310,20 @@ int main() {
                     "poleyn overlaps the thigh and shin plates");
         const float greave_span = mesh_max(greave->mesh).x - mesh_min(greave->mesh).x;
         expect_true(greave_span < body.leg_radius * 3.2f, "greave stays close to the lower leg");
+        const float cuisse_top = mesh_max(cuisse->mesh).x - mesh_min(cuisse->mesh).x;
+        const float cuisse_bottom_span = [&]() {
+            float min_x = 1.0e9f;
+            float max_x = -1.0e9f;
+            const float y_cut = mesh_min(cuisse->mesh).y + 0.04f;
+            for (const pcw::Vertex& vertex : cuisse->mesh.vertices) {
+                if (vertex.position.y <= y_cut) {
+                    min_x = std::min(min_x, vertex.position.x);
+                    max_x = std::max(max_x, vertex.position.x);
+                }
+            }
+            return max_x - min_x;
+        }();
+        expect_true(cuisse_top > cuisse_bottom_span + 0.004f, "cuisse tapers from the thigh toward the knee");
     } else {
         expect_true(false, "poleyn overlaps the thigh and shin plates");
         expect_true(false, "greave stays close to the lower leg");
