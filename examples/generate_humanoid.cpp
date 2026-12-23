@@ -1,9 +1,11 @@
 #include "animation/humanoid_clips.hpp"
 #include "export/glb.hpp"
 #include "geometry/validate.hpp"
+#include "humanoid/deformable.hpp"
 #include "humanoid/humanoid.hpp"
 #include "humanoid/params.hpp"
 #include "skeleton/humanoid_skeleton.hpp"
+#include "skinning/humanoid_skin.hpp"
 
 #include <exception>
 #include <filesystem>
@@ -119,5 +121,33 @@ int main(int argc, char** argv) {
         std::cerr << "Animated humanoid generation failed: " << error.what() << '\n';
     }
 
-    return default_static && alternate_static && default_skinned && alternate_skinned && animated_ok ? 0 : 1;
+    bool deformable_ok = false;
+    try {
+        const pcw::Model deformable = pcw::make_deformable_humanoid(defaults);
+        const pcw::ExportResult static_export =
+            pcw::export_glb(deformable, (output_dir / "humanoid_deformable.glb").string());
+        const pcw::SkinnedModel skinned = pcw::make_skinned_deformable_humanoid(defaults);
+        std::vector<pcw::AnimationClip> clips = pcw::make_humanoid_demo_clips(skinned.skeleton);
+        clips.push_back(pcw::make_humanoid_bend_clip(skinned.skeleton));
+        const pcw::ExportResult animated_export = pcw::export_animated_glb(
+            skinned, clips, (output_dir / "humanoid_deformable_animated.glb").string());
+        if (!static_export.ok) {
+            std::cerr << "Deformable export failed: " << static_export.error << '\n';
+        } else if (!animated_export.ok) {
+            std::cerr << "Deformable animated export failed: " << animated_export.error << '\n';
+        } else {
+            std::cout << "Wrote " << (output_dir / "humanoid_deformable.glb").string() << " ("
+                      << deformable.meshes.size() << " parts)\n";
+            std::cout << "Wrote " << (output_dir / "humanoid_deformable_animated.glb").string() << " ("
+                      << clips.size() << " clips)\n";
+            deformable_ok = true;
+        }
+    } catch (const std::exception& error) {
+        std::cerr << "Deformable humanoid generation failed: " << error.what() << '\n';
+    }
+
+    return default_static && alternate_static && default_skinned && alternate_skinned && animated_ok &&
+                   deformable_ok
+               ? 0
+               : 1;
 }

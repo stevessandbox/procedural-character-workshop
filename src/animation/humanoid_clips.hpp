@@ -16,4 +16,7 @@ AnimationClip make_humanoid_attack_clip(const Skeleton& skeleton);
 
 std::vector<AnimationClip> make_humanoid_demo_clips(const Skeleton& skeleton);
 
+// Extra demonstration clip with clearer elbow, knee, shoulder, and hip bends.
+AnimationClip make_humanoid_bend_clip(const Skeleton& skeleton);
+
 }  // namespace pcw

@@ -7,16 +7,16 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.5.0";
+    return "0.6.0";
 }
 
 const char* current_stage() {
-    return "Stage 4 - Animation foundation";
+    return "Stage 5 - Smooth skin deformation";
 }
 
 const char* current_stage_summary() {
-    return "Reusable skeletal animation clips, playback, crossfade blending, and animated GLB export. "
-           "Inverse kinematics and later stages have not started.";
+    return "Connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, "
+           "and skinned animation export. Inverse kinematics and later stages have not started.";
 }
 
 }  // namespace pcw

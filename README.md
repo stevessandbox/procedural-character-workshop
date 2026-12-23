@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 4 — Animation foundation**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, and a reusable skeletal animation system. Inverse kinematics, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 5 — Smooth skin deformation**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, and CPU linear blend skinning. Inverse kinematics, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, and export design.
 
 ## Current development stage
 
-**Stage 4 — Animation foundation**
+**Stage 5 — Smooth skin deformation**
 
 Implemented now:
 
@@ -21,9 +21,11 @@ Implemented now:
 - A parameterised stylised humanoid mannequin in a neutral A-pose
 - A reusable skeleton with named bones, local and global transforms, and inverse bind matrices
 - Rigid association of the existing humanoid part meshes with that skeleton
+- Connected deformable humanoid geometry with continuous arms and legs
+- Automatic four-influence vertex weights and CPU linear blend skinning
 - Skinned GLB export that keeps the earlier static mesh export path
 - Named animation clips, interpolation, playback, and crossfade blending
-- Demonstration idle, walk, and attack clips with animated GLB export
+- Demonstration idle, walk, attack, and bend clips with animated GLB export
 - Demonstration programs for primitives, the humanoid, and animation playback
 
 ## Prerequisites
@@ -83,6 +85,7 @@ build/pcw_export_tests
 build/pcw_humanoid_tests
 build/pcw_skeleton_tests
 build/pcw_animation_tests
+build/pcw_skinning_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -129,8 +132,10 @@ By default it writes:
 - `assets/generated/humanoid_skinned.glb` — the default humanoid with its bind-pose skeleton
 - `assets/generated/humanoid_alternate_skinned.glb` — the alternate humanoid with a skeleton that follows those proportions
 - `assets/generated/humanoid_animated.glb` — the default skinned humanoid with idle, walk, and attack clips
+- `assets/generated/humanoid_deformable.glb` — the connected deformable humanoid in the bind pose
+- `assets/generated/humanoid_deformable_animated.glb` — the deformable humanoid with idle, walk, attack, and bend clips
 
-An optional output directory can be passed as the first argument. Invalid proportions are rejected before export.
+An optional output directory can be passed as the first argument. Invalid proportions are rejected before export. The rigid mannequin files remain available.
 
 ## Play and export demonstration animations
 
@@ -138,7 +143,7 @@ An optional output directory can be passed as the first argument. Invalid propor
 build/pcw_animate_humanoid
 ```
 
-This writes `assets/generated/humanoid_animated.glb` and prints sampled bone positions for idle, walk, attack, looping, crossfade, and bind-pose restoration.
+This writes `assets/generated/humanoid_animated.glb` and `assets/generated/humanoid_deformable_animated.glb`. It prints sampled bone positions for idle, walk, attack, looping, crossfade, and bind-pose restoration, then reports a deformed arm sample from the bend clip.
 
 ## Geometry conventions
 
@@ -166,6 +171,7 @@ procedural-character-workshop/
     humanoid/
     skeleton/
     animation/
+    skinning/
     export/
   tests/
   examples/
@@ -182,6 +188,6 @@ procedural-character-workshop/
 
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) — vision, principles, architecture, and seven-stage roadmap
 - [docs/PROJECT_PLAN.docx](docs/PROJECT_PLAN.docx) — original plan document
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, and export architecture, plus future plans
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, skinning, and export architecture, plus future plans
 - [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) — milestone notes, build results, and outstanding issues
 - [third_party/README.md](third_party/README.md) — vendored dependency notes

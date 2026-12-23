@@ -32,8 +32,8 @@ void expect_streq(const char* actual, const char* expected, const char* message)
 
 int main() {
     expect_streq(pcw::project_name(), "Procedural Character Workshop", "project name");
-    expect_streq(pcw::project_version(), "0.5.0", "project version");
-    expect_streq(pcw::current_stage(), "Stage 4 - Animation foundation", "current stage");
+    expect_streq(pcw::project_version(), "0.6.0", "project version");
+    expect_streq(pcw::current_stage(), "Stage 5 - Smooth skin deformation", "current stage");
     expect_true(pcw::current_stage_summary() != nullptr && pcw::current_stage_summary()[0] != '\0',
                 "stage summary is present");
 

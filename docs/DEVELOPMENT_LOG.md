@@ -378,3 +378,81 @@ A temporary three.js viewer loaded the animated file and played the three named 
 ### Next action
 
 Continue only when asked. The next useful animation step is smoother deformation or constraints. Do not add clothing, AI interpretation, or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 5 smooth skin deformation
+
+Added connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, joint-bend checks, and deformable GLB export. Inverse kinematics, physics, muscle simulation, facial rigging, clothing, character-specific anatomy, AI interpretation, and the workshop interface were not started.
+
+### Work completed
+
+- Inspected the existing mesh, humanoid, skeleton, animation, and export path. The rigid mannequin remains available.
+- Added `make_deformable_humanoid`, which builds continuous arm and leg tubes with extra rings at the shoulders, elbows, wrists, hips, knees, and ankles.
+- Added `src/skinning/` with deterministic bone-segment weights and reusable linear blend skinning.
+- Kept skin data on `MeshSkin`. The existing exporter already writes `JOINTS_0` and `WEIGHTS_0`.
+- Reused idle, walk, and attack, and added a `bend` clip for clearer elbow, knee, shoulder, and hip motion.
+- Added skinning tests and kept the earlier tests passing.
+- Updated README and architecture notes. The original project plan documents were left unchanged.
+
+### Weighting and deformation
+
+Weights are generated from bind-pose bone segments and vertex positions. A vertex keeps only bones inside a local window of the nearest bone, then the strongest four influences are normalised. A root locator with children does not receive skin segments.
+
+CPU linear blend skinning uses posed globals, inverse bind matrices, joint indices, and weights. Normals use the inverse transpose of the blended skin matrix. Bind-pose geometry is preserved.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw_generate_primitives.exe assets\generated
+build\pcw_generate_humanoid.exe assets\generated
+build\pcw_animate_humanoid.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+CTest:
+
+```text
+1/7 Test #1: foundation .......................   Passed    0.21 sec
+2/7 Test #2: geometry .........................   Passed    0.22 sec
+3/7 Test #3: export ...........................   Passed    0.23 sec
+4/7 Test #4: humanoid .........................   Passed    0.22 sec
+5/7 Test #5: skeleton .........................   Passed    0.23 sec
+6/7 Test #6: animation ........................   Passed    0.23 sec
+7/7 Test #7: skinning .........................   Passed    0.22 sec
+100% tests passed, 0 tests failed out of 7
+```
+
+The skinning tests cover connected limb geometry, named regions, normalised weights, elbow/wrist/knee/ankle influence blends, bind-pose reconstruction, elbow bend, knee bend, shoulder rotation, hip rotation, combined upper-body movement, alternate proportions, idle/walk/attack/bend deformation, and animated GLB read-back.
+
+Generated samples:
+
+- `humanoid_deformable.glb` — connected deformable humanoid, 12 parts
+- `humanoid_deformable_animated.glb` — the same character with clips `idle`, `walk`, `attack`, and `bend`
+- The earlier rigid static, skinned, and animated humanoid files were regenerated as well
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for the deformable files and for the regenerated rigid and primitive files.
+
+A temporary three.js viewer opened the deformable assets:
+
+- Bind pose: 12 meshes, height 1.838 m, continuous arms and legs, overlapping shoulders, hips, wrists, and ankles
+- `bend` at 0.40 s: both elbows bent and the hands stayed attached
+- `bend` at 0.80 s: both knees bent and the feet stayed attached
+- `bend` at 1.20 s: shoulders raised, left hip swung, and the limbs remained connected
+- `walk` at 0.25 s: the existing walk clip posed the deformable mesh, including a bent knee
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Linear blend skinning can lose volume at a sharp elbow or knee.
+- The deformable body is still a set of named regions rather than one welded mesh.
+- Inverse kinematics, clothing, and later stages have not started.
+
+### Next action
+
+Continue only when asked. The next useful articulated-movement step is constraints or inverse kinematics. Do not add clothing, AI interpretation, or a workshop UI unless that later stage is requested.

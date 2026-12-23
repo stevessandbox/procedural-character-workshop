@@ -10,7 +10,7 @@ The workshop is intended as a modular, engine-independent pipeline.
 | --- | --- | --- |
 | Geometry core | Mesh construction and validation: vertices, faces, normals, UVs, primitives, custom shapes, and mesh operations. | Implemented, including Stage 2 humanoid parts |
 | Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Basic materials and UVs implemented |
-| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, and rigid mesh association implemented. Constraints and deformation remain future work |
+| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, rigid association, automatic weights, and linear blend skinning implemented. Constraints remain future work |
 | Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, and crossfade blending implemented. Inverse kinematics remains future work |
 | AI artwork interpreter | Analyses sprites and references and produces structured character descriptions and parameter proposals. | Future |
 | Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static, skinned, and animated GLB export implemented |
@@ -35,6 +35,7 @@ src/geometry/     mesh representation, conventions, primitives, validation
 src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
+src/skinning/     automatic vertex weights and CPU linear blend skinning
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
 third_party/cgltf vendored glTF writer/reader used only by export and export tests
@@ -50,10 +51,11 @@ CMake targets:
 | `pcw_humanoid` | Humanoid parameters, layout, and construction; depends on `pcw_geometry` |
 | `pcw_skeleton` | Skeleton, bind pose, skin data, and humanoid hierarchy; depends on `pcw_humanoid` |
 | `pcw_animation` | Clips, interpolation, playback, blending, and humanoid demo clips; depends on `pcw_skeleton` |
+| `pcw_skinning` | Vertex-weight assignment and CPU linear blend skinning; depends on `pcw_skeleton` |
 | `pcw_export` | Static, skinned, and animated GLB export; depends on `pcw_geometry`, `pcw_skeleton`, and `pcw_animation` |
 | `pcw` | Existing command-line application |
 | `pcw_generate_primitives` | Stage 1 demonstration |
-| `pcw_generate_humanoid` | Stage 2 to Stage 4 demonstration |
+| `pcw_generate_humanoid` | Stage 2 to Stage 5 demonstration |
 | `pcw_animate_humanoid` | Animation playback and export demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
@@ -61,10 +63,11 @@ CMake targets:
 | `pcw_humanoid_tests` | Humanoid generation, validation, and export tests |
 | `pcw_skeleton_tests` | Skeleton, bind pose, association, and skinned export tests |
 | `pcw_animation_tests` | Interpolation, playback, blending, and animated export tests |
+| `pcw_skinning_tests` | Deformable geometry, weights, skinning, and animated export tests |
 
 ## Geometry API
 
-Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, `src/animation/`, and `src/export/`.
+Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, `src/animation/`, `src/skinning/`, and `src/export/`.
 
 ### Mesh representation
 
@@ -215,7 +218,8 @@ Each region has a simple colour material: head, neck, torso, pelvis, arm, hand, 
 
 ### Known limitations
 
-- The mannequin is assembled from separate part meshes. There is no welded skin, no elbow or knee bend, and no facial detail.
+- The rigid mannequin is assembled from separate part meshes. Smooth bending uses the separate deformable generator described below.
+- There is no facial detail.
 - Joint overlap can hide a short section of a limb inside a neighbouring volume.
 - Very thin parts are rejected because they would look disconnected even when joint centres meet.
 - `height` is not an independent scale. Changing limb or torso lengths requires updating `height` to the new crown height.
@@ -310,7 +314,7 @@ The existing humanoid A-pose is the bind pose.
 | `shin_left` / `shin_right` | `knee_left` / `knee_right` |
 | `foot_left` / `foot_right` | `foot_left` / `foot_right` |
 
-Each vertex stores up to four joint indices and weights, matching glTF `JOINTS_0` and `WEIGHTS_0`. For this milestone every vertex of a part is rigidly weighted to one bone with weight `1`. Weights are normalised. Smooth deformation is left for later work.
+Each vertex stores up to four joint indices and weights, matching glTF `JOINTS_0` and `WEIGHTS_0`. For the rigid mannequin every vertex of a part is weighted to one bone with weight `1`. Weights are normalised. The deformable humanoid uses the automatic multi-bone weights described below.
 
 ### Skinned GLB export
 
@@ -326,7 +330,7 @@ Mesh vertices stay in bind-pose model space. glTF ignores the transform of a ski
 
 ### Skeleton limitations
 
-- Binding is rigid. Neighbouring parts do not blend across a joint.
+- The rigid mannequin still binds each part to one bone.
 - The skeleton follows the current straight-elbow, straight-knee A-pose.
 
 ## Animation
@@ -372,14 +376,9 @@ These clips are system tests. They are not final character animation.
 
 ### Rigid binding during animation
 
-The current rigid associations are sufficient for the first demonstrations: each part mesh is fully weighted to one bone, so a posed bone moves that part as a solid piece. The walk and attack clips can therefore show limb swing without a welded skin.
+The rigid mannequin remains available for compatibility. Each of its part meshes is fully weighted to one bone, so a posed bone moves that part as a solid piece. Neighbouring rigid parts can separate or overlap at a joint when the angle becomes large, and a rigid limb segment cannot bend internally.
 
-Limitations of rigid part movement:
-
-- Neighbouring parts can separate or overlap at a joint when the angle becomes large.
-- A limb segment cannot bend internally. Knee and elbow motion comes from rotating the child part around the joint.
-- Joint overlap from Stage 2 can hide or exaggerate those gaps.
-- Skin weights already store up to four influences, so later smooth deformation can replace the current single-bone weights without changing the clip or pose format.
+The deformable humanoid uses the same clips and pose format. Smooth joint bending comes from connected limb meshes and multi-bone weights.
 
 ### Animated GLB export
 
@@ -396,7 +395,69 @@ Static `export_glb` and unanimated `export_skinned_glb` remain available.
 
 - There is no inverse kinematics, motion capture, physics, or facial animation.
 - Locomotion is a simple repeating pose cycle, not a foot-planting solver.
-- Rigid parts remain the only deformation method.
+- Smooth deformation is provided by the skinning module. The clips themselves only pose the skeleton.
+
+## Smooth skin deformation
+
+`pcw_skinning` assigns vertex weights and deforms meshes on the CPU. It does not render, write GLB files, or change the animation clip format. The rigid `make_humanoid` / `make_skinned_humanoid` path remains available.
+
+### Deformable geometry
+
+`make_deformable_humanoid` builds a connected mannequin from the same `HumanoidParams` and `layout_humanoid` used by the rigid generator. Named regions are preserved:
+
+| Part | Construction |
+| --- | --- |
+| Head | Scaled UV sphere |
+| Neck | Multi-ring tube |
+| Torso | Elliptical multi-ring tube with extra rings at the chest and shoulders |
+| Pelvis | Elliptical multi-ring tube |
+| Arms | One continuous tube per side through shoulder, elbow, and wrist, with extra rings at the joints |
+| Hands | Oriented boxes that overlap the wrist |
+| Legs | One continuous tube per side through hip, knee, and ankle, with extra rings at the joints |
+| Feet | Boxes that overlap the ankle |
+
+The arms start inside the torso and the legs start inside the pelvis so the shoulder and hip regions have overlapping volume. This is connected limb geometry, not a reweighting of the old disconnected cylinders.
+
+`make_skinned_deformable_humanoid` builds that mesh, the existing 22-bone skeleton, and automatic weights.
+
+### Vertex weights
+
+`assign_skin_weights` is deterministic for a given mesh and skeleton.
+
+1. Build bind-pose bone segments from parent and child joint positions. A leaf bone adds a short continuation along its bind `+Y` axis. A root bone that has children is treated as a locator and does not receive segments.
+2. For each vertex, measure the distance to every bone's nearest segment.
+3. Keep only bones within a local window of the nearest bone. The window width is `max(minimum_radius, nearest_distance * radius_scale)`.
+4. Score each kept bone with `(1 - (distance - nearest) / window) ^ falloff_power`.
+5. Keep the four strongest bones and normalise the weights so they sum to 1.
+
+Default options are `radius_scale = 0.85`, `minimum_radius = 0.045`, and `falloff_power = 2`. The same rules are used for every proportion set. Weights are not hardcoded per character.
+
+The local window keeps a shin vertex on the knee and ankle rather than on a distant torso or root bone. Joint rings then receive blended parent and child influences.
+
+### Linear blend skinning
+
+`deform_mesh` and `deform_skinned_model` evaluate
+
+```text
+skin_matrix = sum_i weight_i * (posed_global_i * inverse_bind_i)
+position' = skin_matrix * position
+normal' = normalize(inverse_transpose(skin_matrix_3x3) * normal)
+```
+
+The bind-pose mesh is not modified. At the bind pose, `posed_global * inverse_bind` is the identity, so the original positions and normals are reconstructed within numerical tolerance.
+
+CPU cost is linear in the vertex count. Weight assignment is `O(vertices * segments)` and is done once per generated character. Pose deformation is `O(vertices * 4)` matrix blends and is independent of rendering. The same joint indices, weights, inverse bind matrices, and posed globals can later be uploaded for GPU skinning.
+
+### Demonstration bend clip
+
+`make_humanoid_bend_clip` is an extra test clip. It bends both elbows, both knees, raises the shoulders, swings the left hip, and yaws the chest. Idle, walk, and attack are unchanged.
+
+### Skinning limitations
+
+- Linear blend skinning can lose volume at a sharp elbow or knee.
+- The body is still a set of named regions, not one welded character mesh.
+- Hands, feet, and the head remain separate meshes that overlap the neighbouring limb.
+- There are no corrective shapes, dual-quaternion blends, or muscle simulation.
 
 ## Not implemented (future plans)
 
@@ -406,7 +467,7 @@ Static `export_glb` and unanimated `export_skinned_glb` remain available.
 4. **Stage 6 — Workshop interface**
 5. **Stage 7 — Expansion**
 
-Later work also includes textures, smooth skinning, morph targets, and multi-format export.
+Later work also includes textures, morph targets, and multi-format export.
 
 ## Scope boundaries
 

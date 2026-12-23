@@ -190,4 +190,63 @@ std::vector<AnimationClip> make_humanoid_demo_clips(const Skeleton& skeleton) {
             make_humanoid_attack_clip(skeleton)};
 }
 
+AnimationClip make_humanoid_bend_clip(const Skeleton& skeleton) {
+    AnimationClip clip;
+    clip.name = "bend";
+    clip.duration = 1.6f;
+    clip.looping = false;
+
+    const int elbow_left = require_bone(skeleton, "elbow_left");
+    const int elbow_right = require_bone(skeleton, "elbow_right");
+    const int knee_left = require_bone(skeleton, "knee_left");
+    const int knee_right = require_bone(skeleton, "knee_right");
+    const int shoulder_left = require_bone(skeleton, "shoulder_left");
+    const int shoulder_right = require_bone(skeleton, "shoulder_right");
+    const int hip_left = require_bone(skeleton, "hip_left");
+    const int chest = require_bone(skeleton, "chest");
+
+    add_rotation_keys(clip, elbow_left,
+                      {{0.0f, bind_rotation(skeleton, elbow_left)},
+                       {0.4f, rotated(skeleton, elbow_left, {1.0f, 0.0f, 0.0f}, 1.15f)},
+                       {0.8f, rotated(skeleton, elbow_left, {1.0f, 0.0f, 0.0f}, 1.15f)},
+                       {1.6f, bind_rotation(skeleton, elbow_left)}});
+    add_rotation_keys(clip, elbow_right,
+                      {{0.0f, bind_rotation(skeleton, elbow_right)},
+                       {0.4f, rotated(skeleton, elbow_right, {1.0f, 0.0f, 0.0f}, 1.15f)},
+                       {0.8f, rotated(skeleton, elbow_right, {1.0f, 0.0f, 0.0f}, 1.15f)},
+                       {1.6f, bind_rotation(skeleton, elbow_right)}});
+    add_rotation_keys(clip, knee_left,
+                      {{0.0f, bind_rotation(skeleton, knee_left)},
+                       {0.4f, bind_rotation(skeleton, knee_left)},
+                       {0.8f, rotated(skeleton, knee_left, {1.0f, 0.0f, 0.0f}, 1.05f)},
+                       {1.2f, rotated(skeleton, knee_left, {1.0f, 0.0f, 0.0f}, 1.05f)},
+                       {1.6f, bind_rotation(skeleton, knee_left)}});
+    add_rotation_keys(clip, knee_right,
+                      {{0.0f, bind_rotation(skeleton, knee_right)},
+                       {0.4f, bind_rotation(skeleton, knee_right)},
+                       {0.8f, rotated(skeleton, knee_right, {1.0f, 0.0f, 0.0f}, 1.05f)},
+                       {1.2f, rotated(skeleton, knee_right, {1.0f, 0.0f, 0.0f}, 1.05f)},
+                       {1.6f, bind_rotation(skeleton, knee_right)}});
+    add_rotation_keys(clip, shoulder_left,
+                      {{0.0f, bind_rotation(skeleton, shoulder_left)},
+                       {0.8f, bind_rotation(skeleton, shoulder_left)},
+                       {1.2f, rotated(skeleton, shoulder_left, {0.0f, 0.0f, 1.0f}, 0.55f)},
+                       {1.6f, bind_rotation(skeleton, shoulder_left)}});
+    add_rotation_keys(clip, shoulder_right,
+                      {{0.0f, bind_rotation(skeleton, shoulder_right)},
+                       {0.8f, bind_rotation(skeleton, shoulder_right)},
+                       {1.2f, rotated(skeleton, shoulder_right, {0.0f, 0.0f, 1.0f}, -0.55f)},
+                       {1.6f, bind_rotation(skeleton, shoulder_right)}});
+    add_rotation_keys(clip, hip_left,
+                      {{0.0f, bind_rotation(skeleton, hip_left)},
+                       {1.2f, rotated(skeleton, hip_left, {1.0f, 0.0f, 0.0f}, 0.55f)},
+                       {1.6f, bind_rotation(skeleton, hip_left)}});
+    add_rotation_keys(clip, chest,
+                      {{0.0f, bind_rotation(skeleton, chest)},
+                       {1.2f, rotated(skeleton, chest, {0.0f, 1.0f, 0.0f}, 0.28f)},
+                       {1.6f, bind_rotation(skeleton, chest)}});
+    return clip;
+}
+
 }  // namespace pcw
+
