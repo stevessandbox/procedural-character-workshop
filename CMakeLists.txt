@@ -1,0 +1,100 @@
+cmake_minimum_required(VERSION 3.20)
+
+project(procedural_character_workshop
+    VERSION 0.2.0
+    DESCRIPTION "Procedural Character Workshop"
+    LANGUAGES C CXX
+)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+function(pcw_set_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endfunction()
+
+add_library(pcw_core
+    src/workshop.cpp
+)
+target_include_directories(pcw_core
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_compile_features(pcw_core PUBLIC cxx_std_17)
+pcw_set_warnings(pcw_core)
+
+add_library(pcw_geometry
+    src/geometry/validate.cpp
+    src/geometry/primitives.cpp
+)
+target_include_directories(pcw_geometry
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_compile_features(pcw_geometry PUBLIC cxx_std_17)
+pcw_set_warnings(pcw_geometry)
+
+add_library(pcw_cgltf
+    third_party/cgltf/cgltf_impl.c
+)
+target_include_directories(pcw_cgltf
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf
+)
+if(MSVC)
+    target_compile_options(pcw_cgltf PRIVATE /W3)
+    target_compile_definitions(pcw_cgltf PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
+add_library(pcw_export
+    src/export/glb.cpp
+)
+target_include_directories(pcw_export
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(pcw_export
+    PUBLIC
+        pcw_geometry
+    PRIVATE
+        pcw_cgltf
+)
+target_compile_features(pcw_export PUBLIC cxx_std_17)
+pcw_set_warnings(pcw_export)
+
+add_executable(pcw
+    src/main.cpp
+)
+target_link_libraries(pcw PRIVATE pcw_core)
+
+add_executable(pcw_generate_primitives
+    examples/generate_primitives.cpp
+)
+target_link_libraries(pcw_generate_primitives PRIVATE pcw_export)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(pcw_tests
+        tests/test_foundation.cpp
+    )
+    target_link_libraries(pcw_tests PRIVATE pcw_core)
+    add_test(NAME foundation COMMAND pcw_tests)
+
+    add_executable(pcw_geometry_tests
+        tests/test_geometry.cpp
+    )
+    target_link_libraries(pcw_geometry_tests PRIVATE pcw_geometry)
+    add_test(NAME geometry COMMAND pcw_geometry_tests)
+
+    add_executable(pcw_export_tests
+        tests/test_export.cpp
+    )
+    target_link_libraries(pcw_export_tests PRIVATE pcw_export pcw_cgltf)
+    target_include_directories(pcw_export_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME export COMMAND pcw_export_tests)
+endif()

@@ -1,0 +1,187 @@
+# Development log
+
+## 2026-12-23 — Setup milestone
+
+Established the standalone repository foundation for the Procedural Character Workshop. This milestone stops at project setup. Stage 1 geometry work has not started.
+
+### Work completed
+
+- Converted `docs/PROJECT_PLAN.docx` to `docs/PROJECT_PLAN.md` and retained the original DOCX.
+- Inspected the local toolchain without assuming tools were on `PATH`.
+- Created the CMake / C++ foundation, application entry point, and separate test executable.
+- Added README, architecture notes, and this log.
+- Reserved `examples/` and `assets/` for later sample output and reference material.
+
+### Environment recorded during setup
+
+| Item | Result |
+| --- | --- |
+| Operating system | Microsoft Windows 11 Pro, version 10.0.26300, 64-bit |
+| Architecture | AMD64 |
+| C++ compiler | MSVC 19.44.35221.0 (`cl` 14.44.35207), Visual Studio Build Tools 2022 17.14.21 |
+| CMake | 3.31.6-msvc6, bundled with Visual Studio Build Tools |
+| CTest | 3.31.6-msvc6 |
+| Ninja | 1.12.1, bundled with Visual Studio Build Tools |
+| MSBuild | 17.14.23 |
+| NMake | 14.44.35221.0 |
+| Other compilers on `PATH` | None. `g++`, `gcc`, `clang++`, and `clang` were not found. |
+| Default `PATH` | `cmake`, `ctest`, `cl`, `ninja`, `nmake`, and `msbuild` were not on the default `PATH`. They are available after Visual Studio developer environment initialisation. |
+| Other tools present | Git 2.41.0.windows.1, Python 3.11.4, Windows SDK 10.0.26100.0 |
+| Package managers / 3D tools checked | Chocolatey and winget present. vcpkg, Conan, Blender, Godot, and Unreal Engine were not found in the locations checked. |
+
+### Dependencies selected
+
+- C++17 standard library only
+- CMake 3.20 or newer as the build system
+- No third-party libraries
+- No game engine
+- No custom renderer
+
+GLB remains the planned interchange format from the project plan. The specific export library is deferred to the start of Stage 1.
+
+### Build and test commands
+
+These commands were run from the repository root after initialising the Visual Studio x64 environment with `vcvars64.bat`. The `build/` directory was deleted first so the verification started from a clean tree.
+
+```text
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+build\pcw.exe
+build\pcw_tests.exe
+ctest --test-dir build --output-on-failure
+```
+
+### Actual results
+
+Configure succeeded with MSVC 19.44.35221.0. The Ninja build completed all 6 steps: `pcw_core`, `pcw.exe`, and `pcw_tests.exe`.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.1.0
+Stage: Setup milestone
+Repository foundation, CMake build, and test executable. Stage 1 geometry work has not started.
+```
+
+Application exit code: `0`
+
+Test executable output:
+
+```text
+PASS: project name
+PASS: project version
+PASS: current stage
+PASS: stage summary is present
+All foundation tests passed
+```
+
+Test executable exit code: `0`
+
+CTest:
+
+```text
+1/1 Test #1: foundation .......................   Passed    0.02 sec
+100% tests passed, 0 tests failed out of 1
+```
+
+CTest exit code: `0`
+
+### Plan conversion check
+
+The Markdown plan was compared with the DOCX paragraph text. All source paragraphs are present, including the vision, guiding principles, seven architecture components, seven stages in order, Justiciar requirements, scope boundaries, and technology direction. The original DOCX remains in `docs/`.
+
+### Outstanding issues
+
+- CMake and the MSVC toolchain are installed with Visual Studio Build Tools 2022, but they are not on the default system `PATH`. Builds currently need a Visual Studio developer environment or explicit tool paths.
+- No GCC, Clang, or MinGW toolchain was found. The project is written to be portable, but only MSVC has been verified on this machine.
+- The Stage 1 GLB/export dependency has not been chosen yet. That choice belongs to the next implementation milestone.
+- `examples/` and `assets/` are empty placeholders.
+- Stage 1 geometry generation, validation, and GLB export have not started, by design.
+
+### Next action
+
+Choose the initial Stage 1 build/export dependencies if a library is needed, then implement the geometry foundation only. Do not begin humanoid construction, rigging, AI interpretation, or the workshop UI until Stage 1 has been demonstrated and verified.
+
+## 2026-12-23 — Stage 1 geometry foundation
+
+Implemented the reusable geometry core and the first GLB export path. Humanoid construction and later stages were not started.
+
+### Work completed
+
+- Added a mesh representation with positions, triangle indices, normals, UVs, and material indices.
+- Documented right-handed, Y-up, metre, counter-clockwise conventions.
+- Implemented cube, UV sphere, cylinder, and polygon extrusion generators.
+- Added validation for empty meshes, non-finite data, bad indices, degenerate triangles, normals, and winding.
+- Selected and vendored cgltf 1.15 for glTF 2.0 / GLB writing.
+- Added a demonstration executable and generated sample assets under `assets/generated/`.
+- Preserved the original project plan documents and the existing foundation tests.
+
+### Dependency decision
+
+Evaluated cgltf 1.15, tinygltf v3, the deprecated tinygltf C++ header, Assimp, and a hand-written GLB encoder.
+
+Selected cgltf 1.15 because it is MIT-licensed, has no further dependencies, writes GLB, supports meshes and materials, and already covers future glTF features such as skins and animation. Geometry generation does not depend on it.
+
+### Build and test commands
+
+From a deleted `build/` directory, after `vcvars64.bat`:
+
+```text
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw_generate_primitives.exe assets\generated
+```
+
+Khronos glTF Validator 2.0.0-dev.3.10 was then run on the generated files.
+
+### Actual results
+
+The clean Ninja build completed with MSVC 19.44.35221.0.
+
+CTest:
+
+```text
+1/3 Test #1: foundation .......................   Passed    0.22 sec
+2/3 Test #2: geometry .........................   Passed    0.22 sec
+3/3 Test #3: export ...........................   Passed    0.24 sec
+100% tests passed, 0 tests failed out of 3
+```
+
+Geometry tests cover the four primitives, outward winding, and invalid inputs. Export tests parse each GLB, load buffers, call `cgltf_validate`, and check that base colours survive.
+
+The demonstration wrote `cube.glb`, `uv_sphere.glb`, `cylinder.glb`, `extrusion.glb`, and `primitives.glb`.
+
+Khronos validator results, all with exit code 0:
+
+| File | Errors | Warnings |
+| --- | --- | --- |
+| `cube.glb` | 0 | 0 |
+| `uv_sphere.glb` | 0 | 0 |
+| `cylinder.glb` | 0 | 0 |
+| `extrusion.glb` | 0 | 0 |
+| `primitives.glb` | 0 | 0 |
+
+Hints reported missing `bufferView.target` values and unused UV accessors. cgltf omits `target` because the glTF specification allows it to be inferred, and UVs are unused until textures exist.
+
+A temporary three.js viewer opened every generated GLB:
+
+- `primitives.glb`: 4 meshes, 1120 triangles, cube, sphere, cylinder, and L-shaped extrusion visible
+- `cube.glb`: 1 mesh, 12 triangles, 1.00 × 1.00 × 1.00
+- `uv_sphere.glb`: 1 mesh, 960 triangles, 1.00 × 1.00 × 1.00
+- `cylinder.glb`: 1 mesh, 128 triangles, 0.80 × 1.00 × 0.80
+- `extrusion.glb`: 1 mesh, 20 triangles, 0.90 × 0.90 × 0.25
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Only MSVC has been verified on this machine.
+- Materials are colour-only. Texture images, texture coordinates in use, and `bufferView.target` hints are not addressed yet.
+- Extrusion supports simple polygons. Self-intersecting polygons are not guaranteed to triangulate.
+- There is no mesh welding, normal smoothing control, or transform hierarchy beyond one node per mesh.
+- Stage 2 humanoid construction has not started.
+
+### Next action
+
+Begin Stage 2 only: a parameterised humanoid built from the existing primitive and extrusion generators. Do not add rigging, animation, AI interpretation, or a workshop UI in that step.
