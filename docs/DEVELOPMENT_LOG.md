@@ -185,3 +185,128 @@ A temporary three.js viewer opened every generated GLB:
 ### Next action
 
 Begin Stage 2 only: a parameterised humanoid built from the existing primitive and extrusion generators. Do not add rigging, animation, AI interpretation, or a workshop UI in that step.
+
+## 2026-12-23 — Stage 2 procedural humanoid
+
+Added a parameterised stylised humanoid generator on top of the Stage 1 geometry core. Rigging, animation, clothing, and later stages were not started.
+
+### Work completed
+
+- Added `src/humanoid/` with `HumanoidParams`, layout, validation, and `make_humanoid`.
+- Built the mannequin from named part meshes using the existing sphere, cylinder, and cube generators, plus a tapered torso.
+- Placed the figure in a neutral A-pose on the ground plane, facing `+Z`.
+- Added `pcw_generate_humanoid`, which writes `assets/generated/humanoid.glb` and `assets/generated/humanoid_alternate.glb`.
+- Added humanoid tests and kept the Stage 1 tests passing.
+- Updated README and architecture notes. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw_generate_humanoid.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+CTest:
+
+```text
+1/4 Test #1: foundation .......................   Passed    0.23 sec
+2/4 Test #2: geometry .........................   Passed    0.23 sec
+3/4 Test #3: export ...........................   Passed    0.24 sec
+4/4 Test #4: humanoid .........................   Passed    0.23 sec
+100% tests passed, 0 tests failed out of 4
+```
+
+The humanoid tests cover default generation, alternate proportions, part names, mesh validation, invalid parameters, ground placement, and GLB export.
+
+Generated samples:
+
+- `humanoid.glb` — default proportions, height 1.838 m, 16 parts
+- `humanoid_alternate.glb` — broader and taller proportions, height 2.044 m, 16 parts
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for both files.
+
+A temporary three.js viewer opened both files. The default mannequin showed a head, neck, tapered torso, pelvis, A-pose arms, separated hands, legs, and forward-pointing feet. The alternate mannequin was visibly broader and taller.
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- The mannequin is a set of overlapping part meshes, not a welded character mesh.
+- Elbows and knees are straight. There is no skeleton or skinning.
+- `height` must agree with the stacked body lengths.
+- Stage 3 articulation has not started.
+
+### Next action
+
+Begin Stage 3 only: a joint hierarchy and bind pose for the existing humanoid. Do not add animation playback, clothing, AI interpretation, or a workshop UI in that step.
+
+## 2026-12-23 — Stage 3 skeleton and bind pose
+
+Added a reusable skeleton, a humanoid bind-pose hierarchy, rigid mesh association, and skinned GLB export. Animation playback, inverse kinematics, facial rigging, clothing, AI interpretation, and the workshop interface were not started.
+
+### Work completed
+
+- Added `src/skeleton/` with named bones, parent-child indices, local transforms, computed global transforms, inverse bind matrices, and skeleton validation.
+- Generated a 22-bone humanoid hierarchy from `HumanoidParams` and `layout_humanoid`. Joint positions follow the generated dimensions and A-pose.
+- Used the existing A-pose as the bind pose and stored inverse bind matrices from the global bind transforms.
+- Associated each of the 16 existing part meshes with one bone and stored normalised rigid skin weights.
+- Extended export with `export_skinned_glb` while leaving static `export_glb` unchanged.
+- Updated `pcw_generate_humanoid` to write both static and skinned default and alternate humanoids.
+- Added skeleton tests and kept the Stage 1 and Stage 2 tests passing.
+- Updated README and architecture notes. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw_generate_primitives.exe
+build\pcw_generate_humanoid.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+CTest:
+
+```text
+1/5 Test #1: foundation .......................   Passed    0.24 sec
+2/5 Test #2: geometry .........................   Passed    0.24 sec
+3/5 Test #3: export ...........................   Passed    0.23 sec
+4/5 Test #4: humanoid .........................   Passed    0.23 sec
+5/5 Test #5: skeleton .........................   Passed    0.24 sec
+100% tests passed, 0 tests failed out of 5
+```
+
+The skeleton tests cover bone naming, parent-child hierarchy, transform composition, inverse bind matrices, validation failures, default and alternate joint positions, mesh-to-bone association, bind-pose reconstruction, static export, and skinned GLB read-back.
+
+Generated samples:
+
+- `humanoid.glb` — default proportions, height 1.838 m, 16 parts, static export
+- `humanoid_alternate.glb` — broader and taller proportions, height 2.044 m, 16 parts, static export
+- `humanoid_skinned.glb` — default humanoid, 16 parts, 22 bones
+- `humanoid_alternate_skinned.glb` — alternate humanoid, 16 parts, 22 bones; shoulder, limb, and height joints follow the new dimensions
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for the static and skinned humanoid files, and for the regenerated Stage 1 primitives.
+
+A temporary three.js viewer opened both skinned files. The default skinned mannequin kept the Stage 2 A-pose silhouette, with bounds about 1.834 m by 1.838 m by 0.287 m and 22 bones. The alternate skinned mannequin was broader and taller, with height 2.044 m and the same 22-bone hierarchy.
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- The mannequin is still a set of overlapping part meshes. Binding is rigid, so a later pose will move each part as a whole.
+- Elbows and knees remain straight in the bind pose.
+- `height` must agree with the stacked body lengths.
+- Animation playback, inverse kinematics, clothing, and later stages have not started.
+
+### Next action
+
+Continue Stage 3 only when asked: constraints, inverse kinematics, or procedural posing. Do not add clothing, AI interpretation, or a workshop UI in that step.

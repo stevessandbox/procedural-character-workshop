@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the Procedural Character Workshop architecture. Implemented Stage 1 features are listed separately from later planned systems.
+This document describes the Procedural Character Workshop architecture. Implemented features are listed separately from later planned systems.
 
 ## Proposed system architecture
 
@@ -8,12 +8,12 @@ The workshop is intended as a modular, engine-independent pipeline.
 
 | Component | Planned responsibility | Status |
 | --- | --- | --- |
-| Geometry core | Mesh construction and validation: vertices, faces, normals, UVs, primitives, custom shapes, and mesh operations. | Implemented for Stage 1 primitives |
+| Geometry core | Mesh construction and validation: vertices, faces, normals, UVs, primitives, custom shapes, and mesh operations. | Implemented, including Stage 2 humanoid parts |
 | Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Basic materials and UVs implemented |
-| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Future |
+| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, and rigid mesh association implemented. Constraints and deformation remain future work |
 | Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Future |
 | AI artwork interpreter | Analyses sprites and references and produces structured character descriptions and parameter proposals. | Future |
-| Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Basic GLB export implemented |
+| Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static GLB export and skinned GLB export implemented |
 | Workshop interface and viewer | A later interface for importing references, editing parameters, previewing models, and managing exports. | Future |
 
 The intended long-term flow remains:
@@ -26,14 +26,16 @@ The intended long-term flow remains:
 
 The first test character is the Justiciar. Evaluation criteria are recognisability, silhouette, proportion, component editability, articulation, and export.
 
-## Implemented Stage 1 modules
+## Implemented modules
 
-Geometry generation is independent of file export.
+Geometry generation is independent of file export. Humanoid construction depends on the geometry core and does not depend on the GLB writer. The generic skeleton types do not depend on character identity or rendering. The humanoid skeleton builder reads `HumanoidParams` and the existing layout.
 
 ```text
 src/geometry/     mesh representation, conventions, primitives, validation
-src/export/       GLB writer
-examples/         demonstration program
+src/humanoid/     parameterised humanoid layout and construction
+src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
+src/export/       static and skinned GLB writers
+examples/         demonstration programs
 third_party/cgltf vendored glTF writer/reader used only by export and export tests
 ```
 
@@ -44,16 +46,21 @@ CMake targets:
 | `pcw_core` | Project identity strings used by the existing application and foundation tests |
 | `pcw_geometry` | Mesh types, primitive generators, and validation |
 | `pcw_cgltf` | Vendored cgltf implementation |
-| `pcw_export` | GLB export; depends on `pcw_geometry` |
+| `pcw_humanoid` | Humanoid parameters, layout, and construction; depends on `pcw_geometry` |
+| `pcw_skeleton` | Skeleton, bind pose, skin data, and humanoid hierarchy; depends on `pcw_humanoid` |
+| `pcw_export` | Static and skinned GLB export; depends on `pcw_geometry` and `pcw_skeleton` |
 | `pcw` | Existing command-line application |
 | `pcw_generate_primitives` | Stage 1 demonstration |
+| `pcw_generate_humanoid` | Stage 2 and Stage 3 demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
+| `pcw_humanoid_tests` | Humanoid generation, validation, and export tests |
+| `pcw_skeleton_tests` | Skeleton, bind pose, association, and skinned export tests |
 
 ## Geometry API
 
-Public headers live under `src/geometry/` and `src/export/`.
+Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, and `src/export/`.
 
 ### Mesh representation
 
@@ -128,6 +135,8 @@ GLB export flips V because glTF 2.0 texture space places `(0, 0)` at the upper l
 - 32-bit indices
 - One metallic-roughness material per `Material`
 
+`pcw::export_skinned_glb(skinned, path)` writes the same mesh data plus a joint hierarchy and skin. Static export is unchanged.
+
 The writer uses vendored cgltf 1.15. Geometry headers do not include cgltf.
 
 ## Technology choices and rationale
@@ -145,16 +154,185 @@ The writer uses vendored cgltf 1.15. Geometry headers do not include cgltf.
 | Game engine or custom renderer | Out of scope | Preview remains an external viewer or engine. |
 | Blender | Optional later | Useful for inspection, not required by the pipeline. |
 
+## Humanoid construction
+
+`pcw::make_humanoid` builds a stylised mannequin as a `Model` of named part meshes. The generator has no character identity and no export dependency. Skeleton association is a separate step.
+
+### Parameters
+
+`HumanoidParams` stores absolute metre dimensions:
+
+| Group | Fields |
+| --- | --- |
+| Overall | `height` |
+| Head | `head_height`, `head_width`, `head_depth` |
+| Neck | `neck_length`, `neck_radius` |
+| Torso | `shoulder_width`, `chest_width`, `chest_depth`, `waist_width`, `waist_depth`, `torso_length` |
+| Pelvis | `pelvis_width`, `pelvis_height`, `pelvis_depth` |
+| Arms | `upper_arm_length`, `lower_arm_length`, `arm_radius` |
+| Hands | `hand_length`, `hand_width`, `hand_thickness` |
+| Legs | `upper_leg_length`, `lower_leg_length`, `leg_radius` |
+| Feet | `foot_length`, `foot_width`, `foot_height` |
+| Pose | `arm_drop_degrees` |
+
+Default values describe a stylised adult about 1.84 m tall. `height` must match the stacked crown height within `kHumanoidHeightTolerance` (0.03 m). `humanoid_crown_height` reports that stacked height so a caller can set `height` after changing other lengths.
+
+Validation rejects non-finite or non-positive dimensions, shoulders narrower than the chest, a neck wider than the head or chest, legs thick enough to intersect, feet narrower than the ankle, an arm drop outside 8–40 degrees, and a height that does not match the body lengths.
+
+### Pose and placement
+
+The humanoid uses the project conventions: right-handed, `+Y` up, `+Z` forward, metres, counter-clockwise winding.
+
+- The figure stands on `y = 0` and is centred on the origin in X and Z.
+- The character faces `+Z`. The character's right side is `-X`.
+- Arms drop 20 degrees below horizontal by default. Elbows stay straight.
+- Hands continue along the arm and remain outside the torso.
+- Hips stay inside the pelvis. Ankles sit at least 84% of shoulder width apart, so the thighs angle slightly outward when the shoulders are wider than the pelvis.
+- Feet point toward `+Z`.
+
+Joint positions are computed by `layout_humanoid` before any mesh is built. Neighbouring parts overlap at the joints so the volumes meet. That overlap remains a construction rule. The Stage 3 skeleton uses the same layout positions.
+
+### Parts
+
+| Part | Construction |
+| --- | --- |
+| Head | UV sphere scaled to head width, height, and depth |
+| Neck | Cylinder bridging the torso top and the head |
+| Torso | Three-ring tapered solid: waist, chest, then shoulders |
+| Pelvis | Cube |
+| Upper arms and forearms | Cylinders aligned to the A-pose arm direction |
+| Hands | Oriented boxes |
+| Thighs and shins | Cylinders from hip to knee and knee to ankle |
+| Feet | Cubes pointing forward |
+
+Each region has a simple colour material: head, neck, torso, pelvis, arm, hand, leg, and foot.
+
+### Known limitations
+
+- The mannequin is assembled from separate part meshes. There is no welded skin, no elbow or knee bend, and no facial detail.
+- Joint overlap can hide a short section of a limb inside a neighbouring volume.
+- Very thin parts are rejected because they would look disconnected even when joint centres meet.
+- `height` is not an independent scale. Changing limb or torso lengths requires updating `height` to the new crown height.
+
+## Skeleton and bind pose
+
+`pcw_skeleton` stores a reusable hierarchy. It does not know about character identity, rendering, or file export.
+
+### Representation
+
+`pcw::Bone` stores:
+
+- `name`
+- `parent` — bone index, or `-1` for a root
+- `local` — translation, rotation quaternion `(x, y, z, w)`, and scale
+- `global_bind` — bind-pose world matrix
+- `inverse_bind` — inverse of `global_bind`
+
+`pcw::Skeleton` stores a name and an ordered bone list. Parents must appear before children. `compute_bind_pose` fills the global and inverse bind matrices. `validate_skeleton` checks names, parent indices, finite transforms, transform composition, and inverse bind matrices.
+
+Bone indices are the positions of bones in `skeleton.bones`. Those same indices are written as glTF joint indices.
+
+### Matrix conventions
+
+The skeleton uses the same coordinate system as the geometry core: right-handed, `+X` right, `+Y` up, `+Z` forward, metres.
+
+Matrices are column-major 4x4 values, matching glTF:
+
+- A point is transformed as `p' = M * p`.
+- Transform composition is `global = parent_global * local`.
+- A local transform is translation, then rotation, then scale.
+- Inverse bind matrices are the inverses of the bind-pose global matrices.
+
+At the bind pose, `global_bind * inverse_bind` is the identity. Applying that product to a bind-pose vertex therefore reconstructs the original point.
+
+### Humanoid hierarchy
+
+`make_humanoid_skeleton` builds this hierarchy from `layout_humanoid` and `HumanoidParams`. Joint positions come from the generated layout. They are not hardcoded for the default figure.
+
+```text
+root
+  pelvis
+    spine
+      chest
+        neck
+          head
+        shoulder_left
+          elbow_left
+            wrist_left
+              hand_left
+        shoulder_right
+          elbow_right
+            wrist_right
+              hand_right
+    hip_left
+      knee_left
+        ankle_left
+          foot_left
+    hip_right
+      knee_right
+        ankle_right
+          foot_right
+```
+
+Hand and foot bones are included because those meshes already exist and later articulation will need them.
+
+Placement rules:
+
+- `root` is at the origin.
+- `pelvis`, `neck`, `head`, shoulders, elbows, wrists, hips, knees, ankles, and feet use the matching layout points.
+- `spine` sits at the torso base derived from the torso centre and length.
+- `chest` sits on the centre line at shoulder height.
+- Each hand sits at the generated hand centre: wrist plus 42% of `hand_length` along the arm.
+- Spine-chain bones use an upright orientation. Limb bones point their local `+Y` axis toward the next joint. Foot bones point toward `+Z`.
+
+The existing humanoid A-pose is the bind pose.
+
+### Mesh association
+
+`make_skinned_humanoid` keeps the 16 independent part meshes. It does not weld the character.
+
+| Mesh | Bone |
+| --- | --- |
+| `head` | `head` |
+| `neck` | `neck` |
+| `torso` | `chest` |
+| `pelvis` | `pelvis` |
+| `upper_arm_left` / `upper_arm_right` | `shoulder_left` / `shoulder_right` |
+| `forearm_left` / `forearm_right` | `elbow_left` / `elbow_right` |
+| `hand_left` / `hand_right` | `hand_left` / `hand_right` |
+| `thigh_left` / `thigh_right` | `hip_left` / `hip_right` |
+| `shin_left` / `shin_right` | `knee_left` / `knee_right` |
+| `foot_left` / `foot_right` | `foot_left` / `foot_right` |
+
+Each vertex stores up to four joint indices and weights, matching glTF `JOINTS_0` and `WEIGHTS_0`. For this milestone every vertex of a part is rigidly weighted to one bone with weight `1`. Weights are normalised. Smooth deformation is left for later work.
+
+### Skinned GLB export
+
+`export_skinned_glb` writes:
+
+- One node per bone, with local translation, rotation, and scale
+- Parent-child links that match the skeleton
+- One skin whose joints are those bone nodes
+- Inverse bind matrices as a `MAT4` accessor
+- One skinned node per part mesh, with `JOINTS_0` and `WEIGHTS_0`
+
+Mesh vertices stay in bind-pose model space. glTF ignores the transform of a skinned mesh node, so those nodes are identity transforms in the scene. The bind pose is recovered from the joint hierarchy and inverse bind matrices.
+
+### Skeleton limitations
+
+- Binding is rigid. Neighbouring parts do not blend across a joint.
+- There is no animation playback, clip data, inverse kinematics, or facial rig.
+- The skeleton follows the current straight-elbow, straight-knee A-pose.
+
 ## Not implemented (future plans)
 
-1. **Stage 2 — Procedural humanoid**
-2. **Stage 3 — Articulated movement**
-3. **Stage 4 — Character construction**, including the Justiciar reconstruction
-4. **Stage 5 — AI artwork interpretation**
-5. **Stage 6 — Workshop interface**
-6. **Stage 7 — Expansion**
+1. Remaining **Stage 3** work: limb-length constraints, inverse kinematics, and procedural idle or walking poses
+2. **Stage 4 — Character construction**, including the Justiciar reconstruction
+3. **Stage 5 — AI artwork interpretation**
+4. **Stage 6 — Workshop interface**
+5. **Stage 7 — Expansion**
 
-Stage 1 also leaves textures, skinning, morph targets, and multi-format export for later work.
+Later work also includes textures, smooth skinning, morph targets, and multi-format export.
 
 ## Scope boundaries
 

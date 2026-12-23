@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.2.0
+    VERSION 0.4.0
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -51,8 +51,33 @@ if(MSVC)
     target_compile_definitions(pcw_cgltf PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
+add_library(pcw_humanoid
+    src/humanoid/params.cpp
+    src/humanoid/humanoid.cpp
+)
+target_include_directories(pcw_humanoid
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(pcw_humanoid PUBLIC pcw_geometry)
+target_compile_features(pcw_humanoid PUBLIC cxx_std_17)
+pcw_set_warnings(pcw_humanoid)
+
+add_library(pcw_skeleton
+    src/skeleton/skeleton.cpp
+    src/skeleton/humanoid_skeleton.cpp
+)
+target_include_directories(pcw_skeleton
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(pcw_skeleton PUBLIC pcw_humanoid)
+target_compile_features(pcw_skeleton PUBLIC cxx_std_17)
+pcw_set_warnings(pcw_skeleton)
+
 add_library(pcw_export
     src/export/glb.cpp
+    src/export/skinned_glb.cpp
 )
 target_include_directories(pcw_export
     PUBLIC
@@ -61,6 +86,7 @@ target_include_directories(pcw_export
 target_link_libraries(pcw_export
     PUBLIC
         pcw_geometry
+        pcw_skeleton
     PRIVATE
         pcw_cgltf
 )
@@ -76,6 +102,11 @@ add_executable(pcw_generate_primitives
     examples/generate_primitives.cpp
 )
 target_link_libraries(pcw_generate_primitives PRIVATE pcw_export)
+
+add_executable(pcw_generate_humanoid
+    examples/generate_humanoid.cpp
+)
+target_link_libraries(pcw_generate_humanoid PRIVATE pcw_humanoid pcw_skeleton pcw_export)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -97,4 +128,18 @@ if(BUILD_TESTING)
     target_link_libraries(pcw_export_tests PRIVATE pcw_export pcw_cgltf)
     target_include_directories(pcw_export_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
     add_test(NAME export COMMAND pcw_export_tests)
+
+    add_executable(pcw_humanoid_tests
+        tests/test_humanoid.cpp
+    )
+    target_link_libraries(pcw_humanoid_tests PRIVATE pcw_humanoid pcw_export pcw_cgltf)
+    target_include_directories(pcw_humanoid_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME humanoid COMMAND pcw_humanoid_tests)
+
+    add_executable(pcw_skeleton_tests
+        tests/test_skeleton.cpp
+    )
+    target_link_libraries(pcw_skeleton_tests PRIVATE pcw_skeleton pcw_export pcw_cgltf)
+    target_include_directories(pcw_skeleton_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME skeleton COMMAND pcw_skeleton_tests)
 endif()
