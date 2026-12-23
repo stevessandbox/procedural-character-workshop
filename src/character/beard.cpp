@@ -3,6 +3,7 @@
 #include "character/hard_surface.hpp"
 #include "character/mesh_ops.hpp"
 #include "geometry/conventions.hpp"
+#include "humanoid/head.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -55,18 +56,8 @@ struct HeadSample {
 };
 
 HeadSample sample_skull(const HumanoidParams& body, const HumanoidLayout& layout, float phi, float theta, float offset) {
-    const float rx = body.head_width * 0.50f;
-    const float ry = body.head_height * 0.50f;
-    const float rz = body.head_depth * 0.50f;
-    const float sp = std::sin(phi);
-    const float cp = std::cos(phi);
-    const float st = std::sin(theta);
-    const float ct = std::cos(theta);
-    const Vec3 local{rx * sp * st, ry * cp, rz * sp * ct};
-    Vec3 normal{local.x / std::max(rx * rx, 1.0e-6f), local.y / std::max(ry * ry, 1.0e-6f),
-                local.z / std::max(rz * rz, 1.0e-6f)};
-    normal = normalize(normal);
-    return {layout.head_center + local + normal * offset, normal};
+    const HeadSurfaceSample sample = sample_head_surface(body, layout, phi, theta, offset);
+    return {sample.position, sample.normal};
 }
 
 template <typename HalfWrap, typename PhiStart, typename PhiEnd, typename OffsetFn>
@@ -164,7 +155,7 @@ Mesh make_beard_mesh(const HumanoidParams& body, const BeardParams& params) {
     };
     auto jaw_start = [&](float theta) {
         const float side = std::fabs(std::sin(theta));
-        return 1.74f - side * (0.22f + params.width * 0.04f) - params.shape * 0.02f;
+        return 1.90f - side * (0.20f + params.width * 0.04f) - params.shape * 0.02f;
     };
     auto jaw_end = [&](float theta) {
         const float front = std::max(0.0f, std::cos(theta));
@@ -174,25 +165,25 @@ Mesh make_beard_mesh(const HumanoidParams& body, const BeardParams& params) {
     auto jaw_offset = [&](float phi, float theta) {
         const float front = std::max(0.0f, std::cos(theta));
         const float chin = std::max(0.0f, (phi - 2.05f) / 0.40f);
-        return params.fullness * (0.70f + 0.16f * params.shape + 0.18f * front + 0.32f * chin);
+        return params.fullness * (0.78f + 0.16f * params.shape + 0.20f * front + 0.36f * chin);
     };
 
-    Mesh mesh = make_shell_patch("beard", body, layout, 9, 22, jaw_wrap, jaw_start, jaw_end, jaw_offset, thickness);
+    Mesh mesh = make_shell_patch("beard", body, layout, 12, 28, jaw_wrap, jaw_start, jaw_end, jaw_offset, thickness);
 
-    auto lip_wrap = [&](float t) { return 0.58f - 0.10f * t; };
+    auto lip_wrap = [&](float t) { return 0.54f - 0.10f * t; };
     auto lip_start = [&](float theta) {
         const float front = std::max(0.0f, std::cos(theta));
-        return 1.46f + (1.0f - front) * 0.05f;
+        return 1.72f + (1.0f - front) * 0.04f;
     };
     auto lip_end = [&](float theta) {
         const float front = std::max(0.0f, std::cos(theta));
-        return 1.68f + front * 0.04f + params.fullness * 0.4f;
+        return 1.86f + front * 0.02f + params.fullness * 0.3f;
     };
     auto lip_offset = [&](float, float theta) {
         const float front = std::max(0.0f, std::cos(theta));
-        return params.fullness * (0.72f + 0.16f * front);
+        return params.fullness * (0.70f + 0.14f * front);
     };
-    Mesh moustache = make_shell_patch("beard", body, layout, 4, 16, lip_wrap, lip_start, lip_end, lip_offset,
+    Mesh moustache = make_shell_patch("beard", body, layout, 6, 20, lip_wrap, lip_start, lip_end, lip_offset,
                                       thickness * 0.90f);
     append_mesh(mesh, moustache);
     mesh.name = "beard";

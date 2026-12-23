@@ -188,8 +188,10 @@ int main() {
     const std::vector<pcw::ClothingPiece> layers = pcw::make_underlayers(body, under);
     expect_true(find_piece(layers, "gambeson") != nullptr && find_piece(layers, "collar") != nullptr &&
                     find_piece(layers, "sleeve_upper_left") != nullptr && find_piece(layers, "sleeve_lower_right") != nullptr &&
+                    find_piece(layers, "sleeve_shoulder_left") != nullptr &&
+                    find_piece(layers, "sleeve_shoulder_right") != nullptr &&
                     find_piece(layers, "hose_left") != nullptr && find_piece(layers, "under_belt") != nullptr,
-                "underlayer generators create gambeson, collar, sleeves, hose, and belt");
+                "underlayer generators create gambeson, collar, sleeves, shoulder yokes, hose, and belt");
     bool layers_valid = !layers.empty();
     for (const pcw::ClothingPiece& piece : layers) {
         layers_valid = layers_valid && pcw::validate_mesh(piece.mesh).ok() && !piece.material.empty();

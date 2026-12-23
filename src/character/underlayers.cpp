@@ -112,6 +112,15 @@ std::vector<ClothingPiece> make_underlayers(const HumanoidParams& body, const Un
                                               elbow + arm * 0.028f, upper_r * 1.18f, upper_r * 0.96f, pad * 0.62f, 350.0f,
                                               12, 5),
                       params.cloth_material);
+            // Short cloth yoke covers the inner-shoulder opening without pulling the sleeve off the arm.
+            const Vec3 inward{-shoulder.x, 0.0f, 0.0f};
+            const Vec3 yoke_start = shoulder + normalize(inward) * 0.084f + Vec3{0.0f, -0.038f, 0.012f};
+            const Vec3 yoke_end = shoulder + arm * 0.058f + Vec3{0.0f, -0.016f, 0.006f};
+            const float opening = shoulder.x > 0.0f ? 90.0f : -90.0f;
+            add_piece(pieces, std::string("sleeve_shoulder_") + suffix,
+                      make_wrapped_plate_mesh(std::string("sleeve_shoulder_") + suffix, yoke_start, yoke_end,
+                                              upper_r * 1.56f, upper_r * 1.28f, pad * 0.66f, 338.0f, 12, 4, opening),
+                      params.cloth_material);
             add_piece(pieces, std::string("sleeve_lower_") + suffix,
                       make_wrapped_plate_mesh(std::string("sleeve_lower_") + suffix, elbow - forearm * 0.026f,
                                               wrist - forearm * 0.012f, lower_r * 1.04f, lower_r * 0.90f, pad * 0.55f,

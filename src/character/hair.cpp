@@ -2,6 +2,7 @@
 
 #include "character/hard_surface.hpp"
 #include "geometry/conventions.hpp"
+#include "humanoid/head.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -54,18 +55,8 @@ struct HeadSample {
 };
 
 HeadSample sample_skull(const HumanoidParams& body, const HumanoidLayout& layout, float phi, float theta, float offset) {
-    const float rx = body.head_width * 0.50f;
-    const float ry = body.head_height * 0.50f;
-    const float rz = body.head_depth * 0.50f;
-    const float sp = std::sin(phi);
-    const float cp = std::cos(phi);
-    const float st = std::sin(theta);
-    const float ct = std::cos(theta);
-    const Vec3 local{rx * sp * st, ry * cp, rz * sp * ct};
-    Vec3 normal{local.x / std::max(rx * rx, 1.0e-6f), local.y / std::max(ry * ry, 1.0e-6f),
-                local.z / std::max(rz * rz, 1.0e-6f)};
-    normal = normalize(normal);
-    return {layout.head_center + local + normal * offset, normal};
+    const HeadSurfaceSample sample = sample_head_surface(body, layout, phi, theta, offset);
+    return {sample.position, sample.normal};
 }
 
 float hairline_phi(const HairParams& params, float theta) {

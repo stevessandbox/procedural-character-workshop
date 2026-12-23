@@ -7,6 +7,7 @@
 #include "export/glb.hpp"
 #include "skinning/skinning.hpp"
 
+#include <cmath>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -38,27 +39,48 @@ bool write_animated(const pcw::AssembledCharacter& assembled, const std::filesys
     return true;
 }
 
-bool write_armed(const pcw::AssembledCharacter& assembled, const std::filesystem::path& path) {
-    const pcw::Pose bind = pcw::make_bind_pose(assembled.skinned.skeleton);
-    const pcw::WeaponGripDefinition grip = pcw::make_one_handed_sword_grip_definition();
-    pcw::GripSolveRequest request;
-    request.attachment = "right_hand";
-    request.grip = grip.primary;
-    request.target = {-0.28f, 1.22f, 0.26f};
-    request.weapon_axis = {0.0f, 0.18f, 1.0f};
-    request.improve_contact = true;
-    const pcw::GripSolveResult hold = pcw::solve_weapon_grip(assembled, bind, request);
-    std::cout << "armed_reached=" << (hold.reached ? "true" : "false") << " grip=(" << hold.grip_world.x << ", "
-              << hold.grip_world.y << ", " << hold.grip_world.z << ")\n";
+pcw::AnimationClip make_armed_hold_clip(const pcw::Skeleton& skeleton, const pcw::Pose& pose) {
+    pcw::AnimationClip clip;
+    clip.name = "armed";
+    clip.duration = 1.0f;
+    clip.looping = true;
+    const pcw::Pose bind = pcw::make_bind_pose(skeleton);
+    for (std::size_t i = 0; i < skeleton.bones.size(); ++i) {
+        const pcw::Transform& local = pose.local[i];
+        const pcw::Transform& rest = bind.local[i];
+        const bool moved = pcw::length(local.translation - rest.translation) > 1.0e-6f ||
+                           std::fabs(local.rotation.x - rest.rotation.x) > 1.0e-6f ||
+                           std::fabs(local.rotation.y - rest.rotation.y) > 1.0e-6f ||
+                           std::fabs(local.rotation.z - rest.rotation.z) > 1.0e-6f ||
+                           std::fabs(local.rotation.w - rest.rotation.w) > 1.0e-6f;
+        if (!moved) {
+            continue;
+        }
+        pcw::AnimationChannel rotation;
+        rotation.bone_index = static_cast<int>(i);
+        rotation.path = pcw::ChannelPath::Rotation;
+        rotation.rotation_keys = {{0.0f, local.rotation}, {1.0f, local.rotation}};
+        clip.channels.push_back(rotation);
+        if (pcw::length(local.translation - rest.translation) > 1.0e-6f) {
+            pcw::AnimationChannel translation;
+            translation.bone_index = static_cast<int>(i);
+            translation.path = pcw::ChannelPath::Translation;
+            translation.vec3_keys = {{0.0f, local.translation}, {1.0f, local.translation}};
+            clip.channels.push_back(translation);
+        }
+    }
+    return clip;
+}
 
-    const pcw::Model posed =
-        pcw::deform_skinned_model(assembled.skinned, pcw::pose_global_matrices(assembled.skinned.skeleton, hold.pose));
-    const pcw::ExportResult exported = pcw::export_glb(posed, path.string());
+bool write_armed(const pcw::AssembledCharacter& assembled, const std::filesystem::path& path) {
+    const pcw::Pose armed = pcw::make_solace_justiciar_armed_pose(assembled);
+    const pcw::AnimationClip hold = make_armed_hold_clip(assembled.skinned.skeleton, armed);
+    const pcw::ExportResult exported = pcw::export_animated_glb(assembled.skinned, {hold}, path.string());
     if (!exported.ok) {
         std::cerr << "Armed export failed for " << path.string() << ": " << exported.error << '\n';
         return false;
     }
-    std::cout << "Wrote " << path.string() << '\n';
+    std::cout << "Wrote " << path.string() << " (armed presentation clip)\n";
     return true;
 }
 
@@ -85,7 +107,13 @@ int main(int argc, char** argv) {
         if (!write_animated(helmeted, output_dir / "justiciar_helmeted_animated.glb")) {
             return 1;
         }
+        if (!write_armed(unhelmeted, output_dir / "justiciar_unhelmeted_armed.glb")) {
+            return 1;
+        }
         if (!write_armed(unhelmeted, output_dir / "justiciar_armed.glb")) {
+            return 1;
+        }
+        if (!write_armed(helmeted, output_dir / "justiciar_helmeted_armed.glb")) {
             return 1;
         }
         return 0;

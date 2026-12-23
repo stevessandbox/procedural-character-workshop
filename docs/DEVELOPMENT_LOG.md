@@ -1314,3 +1314,119 @@ A temporary three.js viewer opened the Stage 9B.7 assets:
 ### Next action
 
 Continue only when asked. The next reconstruction step is a focused Justiciar visual refinement pass. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.8 Solace Justiciar visual refinement
+
+Refined the assembled Solace Justiciar using the existing procedural generators and named specifications. This is a visual refinement milestone, not a new character construction system. The bind pose stays unchanged. Generic generators remain independent of Justiciar identity. The modular warrior and earlier demonstration loadouts remain available.
+
+### Pre-work review
+
+README, architecture notes, the development log, the reconstruction plan, the Justiciar specifications, and the relevant generators were reviewed before implementation. The reconstruction plan capability tables remain the Stage 9B.1 baseline and are stale by design. Current README, architecture, and later milestone notes matched the Stage 9B.7 code: the Justiciar was assembled, the head was still a featureless sphere, and a small inner-shoulder opening remained. No blocking documentation conflict was found.
+
+The 9B.7 assets were inspected against the reference sheet before changes. Actual defects included the featureless head, the beard covering the face, the pale inner-shoulder opening, the gorget-to-breastplate gap, simplified plate transitions, and the raised armed inspection hold. Expected limitations included the A-pose bind stance, simplified wrapped plates, bind-pose mantle drape, and the absence of cloth simulation or facial animation.
+
+### Work completed
+
+- Added a shared stylised head surface in `src/humanoid/head.hpp` and `src/humanoid/head.cpp`. The deformable head keeps the existing skeleton envelope and adds modest forehead, brow, cheek, nose, jaw, chin, and eye-socket structure.
+- Hair and beard now sample that same surface. The moustache sits below the nose so the brow and nose remain readable from the front and three-quarter views.
+- Added chest-weighted inner-shoulder cloth yokes rather than pulling the sleeves off the arms.
+- Modestly refined pauldrons, gorget drop, couters, poleyns, gauntlet cuffs, helmet depth, and Justiciar mantle clearance.
+- Added `make_solace_justiciar_armed_pose`. The pose copies the bind pose, seats the existing one-handed grip in a lowered ready hold, and lowers the left arm so the shield stays on the forearm.
+- Armed presentation files keep the skinned bind-pose mesh and play a hold clip named `armed`, because a posed static export inverted linear-blend triangles.
+- Updated head, mantle, and Justiciar tests. The modular warrior path stays unchanged.
+- Updated README, architecture notes, and the Justiciar reconstruction plan. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_primitives.exe assets\generated
+build\pcw_generate_humanoid.exe assets\generated
+build\pcw_animate_humanoid.exe assets\generated
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+build\pcw_generate_equipment.exe assets\generated
+build\pcw_generate_armour.exe assets\generated
+build\pcw_generate_mantle.exe assets\generated
+build\pcw_generate_head.exe assets\generated
+build\pcw_generate_justiciar.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.7
+Stage: Stage 9B.8 - Solace Justiciar visual refinement
+Refined the assembled Solace Justiciar head, underlayers, armour fit, and armed presentation.
+```
+
+CTest:
+
+```text
+1/15 Test  #1: foundation .......................   Passed    0.22 sec
+2/15 Test  #2: geometry .........................   Passed    0.21 sec
+3/15 Test  #3: export ...........................   Passed    0.23 sec
+4/15 Test  #4: humanoid .........................   Passed    0.20 sec
+5/15 Test  #5: skeleton .........................   Passed    0.24 sec
+6/15 Test  #6: animation ........................   Passed    0.26 sec
+7/15 Test  #7: skinning .........................   Passed    0.23 sec
+8/15 Test  #8: character ........................   Passed    0.25 sec
+9/15 Test  #9: ik ...............................   Passed    0.23 sec
+10/15 Test #10: grips ............................   Passed    0.31 sec
+11/15 Test #11: equipment ........................   Passed    0.26 sec
+12/15 Test #12: armour ...........................   Passed    0.27 sec
+13/15 Test #13: mantle ...........................   Passed    0.27 sec
+14/15 Test #14: head .............................   Passed    0.24 sec
+15/15 Test #15: justiciar ........................   Passed    0.28 sec
+100% tests passed, 0 tests failed out of 15
+```
+
+The head tests cover refined head validity, nose projection, hair and beard integration, and helmet enclosure. The Justiciar tests cover head readability, inner-shoulder yokes in bind and walk poses, mantle and pauldron clearance, helmet enclosure, armed presentation, weapon grip, shield attachment, existing animation and IK, warrior regression, and GLB export.
+
+Generated samples:
+
+- `justiciar_unhelmeted.glb`
+- `justiciar_helmeted.glb`
+- `justiciar_unhelmeted_animated.glb`
+- `justiciar_helmeted_animated.glb`
+- `justiciar_unhelmeted_armed.glb`
+- `justiciar_armed.glb`
+- `justiciar_helmeted_armed.glb`
+- regenerated primitive, humanoid, warrior, IK, grip, equipment, plate-armour, mantle, and head-detail assets
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for all 44 generated GLB files, including the unhelmeted, helmeted, animated, and armed Justiciar exports.
+
+A temporary three.js viewer opened the Stage 9B.8 assets:
+
+- The unhelmeted head now shows a readable brow, nose, moustache, and beard from the front and three-quarter views. The face remains stylised, without eyes or sculpted lips
+- Hair stays on the crown and sides. The beard follows the jaw and chin and stays behind the nose tip
+- The helmet still encloses the refined head and keeps the narrow T-shaped visor readable
+- Inner-shoulder yokes reduce the pale opening. A lower armpit strip can still show in the A-pose
+- The gorget now meets the breastplate more closely. Pauldrons, couters, poleyns, and cuffs remain simplified wrapped plates
+- The mantle keeps the asymmetric attachment, mid-thigh length, front opening, and rear drape, and leaves the outer pauldron silhouette readable
+- Bind-pose front, side, and rear views keep the A-pose stance. The armed presentation lowers the sword at the right hip and keeps the shield on the left forearm
+- Animated exports load with the existing demonstration clips
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- The refined head is still a stylised mass. It has no eyes, lips, or facial animation.
+- A lower armpit strip can still show. Further closure was not forced, because it would risk torso intersection or weaker shoulder deformation.
+- The assembled Justiciar still uses simplified hard-surface plates, a bind-pose mantle, and mass hair and beard shells.
+- Bind-pose stance remains the A-pose. The armed presentation is a separate copied pose.
+- Rigid plates can open small gaps at elbow or knee bends.
+- Plate, helmet, shield, and sword geometry remain simplified constructions.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and closer armour silhouette against the reference. Do not add AI interpretation or a workshop UI unless that later stage is requested.

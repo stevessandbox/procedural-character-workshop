@@ -12,6 +12,8 @@
 #include "skeleton/humanoid_skeleton.hpp"
 #include "skinning/skinning.hpp"
 
+#include <algorithm>
+
 #include <cgltf.h>
 
 #include <cmath>
@@ -145,6 +147,7 @@ int main() {
                     find_mesh(unhelmeted.skinned.model, "beard") != nullptr &&
                     find_mesh(unhelmeted.skinned.model, "mantle") != nullptr &&
                     find_mesh(unhelmeted.skinned.model, "gambeson") != nullptr &&
+                    find_mesh(unhelmeted.skinned.model, "sleeve_shoulder_left") != nullptr &&
                     find_mesh(unhelmeted.skinned.model, "breastplate") != nullptr &&
                     find_mesh(unhelmeted.skinned.model, "gorget") != nullptr &&
                     find_mesh(unhelmeted.skinned.model, "pauldron_left") != nullptr &&
@@ -191,6 +194,23 @@ int main() {
                                  *find_mesh(helmeted.skinned.model, "breastplate")),
                 "helmeted variant keeps the same head and armour geometry");
     expect_true(mesh_rigid_to_bone(helmeted, "helmet", "head"), "helmet remains rigidly attached to the head bone");
+    if (find_mesh(helmeted.skinned.model, "helmet") != nullptr && find_mesh(helmeted.skinned.model, "head") != nullptr) {
+        const pcw::Mesh* helm = find_mesh(helmeted.skinned.model, "helmet");
+        const pcw::Mesh* face = find_mesh(helmeted.skinned.model, "head");
+        float helm_front = helm->vertices.front().position.z;
+        float face_front = face->vertices.front().position.z;
+        float helm_top = helm->vertices.front().position.y;
+        float face_top = face->vertices.front().position.y;
+        for (const pcw::Vertex& vertex : helm->vertices) {
+            helm_front = std::max(helm_front, vertex.position.z);
+            helm_top = std::max(helm_top, vertex.position.y);
+        }
+        for (const pcw::Vertex& vertex : face->vertices) {
+            face_front = std::max(face_front, vertex.position.z);
+            face_top = std::max(face_top, vertex.position.y);
+        }
+        expect_true(helm_front > face_front && helm_top > face_top, "helmet encloses the refined Justiciar head");
+    }
     expect_true(std::string(mesh_material(helmeted.skinned.model, "helmet")) == "steel_blackened" &&
                     std::string(mesh_material(helmeted.skinned.model, "helmet_trim")) == "gold_worn",
                 "helmet keeps blackened steel with restrained gold trim");
@@ -232,11 +252,127 @@ int main() {
     expect_true(hold.reached && hold.pose.local.size() == skeleton.bones.size(),
                 "existing one-handed grip solve seats the Justiciar sword");
 
+    const pcw::Mesh* head = find_mesh(unhelmeted.skinned.model, "head");
+    expect_true(head != nullptr && pcw::validate_mesh(*head).ok(), "Justiciar head geometry validates");
+    if (head != nullptr) {
+        float head_front = head->vertices.front().position.z;
+        for (const pcw::Vertex& vertex : head->vertices) {
+            head_front = std::max(head_front, vertex.position.z);
+        }
+        expect_true(head_front > body.head_depth * 0.50f + 0.008f, "Justiciar head includes readable facial projection");
+    }
+
+    const pcw::Mesh* yoke = find_mesh(unhelmeted.skinned.model, "sleeve_shoulder_left");
+    const pcw::Mesh* gambeson = find_mesh(unhelmeted.skinned.model, "gambeson");
+    expect_true(yoke != nullptr && gambeson != nullptr, "Justiciar underlayers include an inner-shoulder yoke");
+    if (yoke != nullptr && gambeson != nullptr) {
+        float nearest = 1.0e9f;
+        for (const pcw::Vertex& a : yoke->vertices) {
+            if (a.position.x > 0.30f || a.position.y < 1.48f || a.position.y > 1.66f) {
+                continue;
+            }
+            for (const pcw::Vertex& b : gambeson->vertices) {
+                nearest = std::min(nearest, pcw::length(a.position - b.position));
+            }
+        }
+        expect_true(nearest < 0.045f, "inner-shoulder yoke meets the gambeson without a large opening");
+        const pcw::Mesh* walked_yoke = find_mesh(walk_model, "sleeve_shoulder_left");
+        const pcw::Mesh* walked_gambeson = find_mesh(walk_model, "gambeson");
+        expect_true(walked_yoke != nullptr && walked_gambeson != nullptr && pcw::validate_mesh(*walked_yoke).ok(),
+                    "inner-shoulder yoke remains valid after the walk clip");
+        if (walked_yoke != nullptr && walked_gambeson != nullptr) {
+            float walked_nearest = 1.0e9f;
+            for (const pcw::Vertex& a : walked_yoke->vertices) {
+                if (a.position.x > 0.34f || a.position.y < 1.42f || a.position.y > 1.70f) {
+                    continue;
+                }
+                for (const pcw::Vertex& b : walked_gambeson->vertices) {
+                    walked_nearest = std::min(walked_nearest, pcw::length(a.position - b.position));
+                }
+            }
+            expect_true(walked_nearest < 0.060f, "inner-shoulder yoke stays connected through the walk clip");
+        }
+    }
+
+    const pcw::Mesh* pauldron = find_mesh(unhelmeted.skinned.model, "pauldron_left");
+    const pcw::Mesh* mantle = find_mesh(unhelmeted.skinned.model, "mantle");
+    expect_true(pauldron != nullptr && mantle != nullptr, "Justiciar keeps pauldrons and mantle");
+    if (pauldron != nullptr && mantle != nullptr) {
+        float pauldron_outer = 0.0f;
+        float mantle_outer = 0.0f;
+        for (const pcw::Vertex& vertex : pauldron->vertices) {
+            pauldron_outer = std::max(pauldron_outer, vertex.position.x);
+        }
+        for (const pcw::Vertex& vertex : mantle->vertices) {
+            mantle_outer = std::max(mantle_outer, vertex.position.x);
+        }
+        expect_true(pauldron_outer > mantle_outer + 0.02f, "mantle leaves the outer pauldron silhouette readable");
+    }
+
+    const pcw::Pose armed = pcw::make_solace_justiciar_armed_pose(unhelmeted);
+    expect_true(armed.local.size() == skeleton.bones.size(), "armed presentation pose keeps the existing skeleton");
+    bool bind_unchanged = true;
+    const pcw::Pose bind_again = pcw::make_bind_pose(skeleton);
+    for (std::size_t i = 0; i < bind.local.size(); ++i) {
+        if (pcw::length(bind.local[i].translation - bind_again.local[i].translation) > 1.0e-6f) {
+            bind_unchanged = false;
+        }
+    }
+    expect_true(bind_unchanged, "armed presentation does not change the skeleton bind pose");
+    const pcw::Model armed_model =
+        pcw::deform_skinned_model(unhelmeted.skinned, pcw::pose_global_matrices(skeleton, armed));
+    const pcw::Mesh* armed_sword = find_mesh(armed_model, "sword");
+    const pcw::Mesh* armed_shield = find_mesh(armed_model, "shield");
+    expect_true(armed_sword != nullptr && armed_shield != nullptr, "armed presentation keeps the sword and shield");
+    if (armed_sword != nullptr && armed_shield != nullptr) {
+        pcw::Vec3 sword_min = armed_sword->vertices.front().position;
+        pcw::Vec3 sword_max = sword_min;
+        for (const pcw::Vertex& vertex : armed_sword->vertices) {
+            sword_min.x = std::min(sword_min.x, vertex.position.x);
+            sword_min.y = std::min(sword_min.y, vertex.position.y);
+            sword_min.z = std::min(sword_min.z, vertex.position.z);
+            sword_max.x = std::max(sword_max.x, vertex.position.x);
+            sword_max.y = std::max(sword_max.y, vertex.position.y);
+            sword_max.z = std::max(sword_max.z, vertex.position.z);
+        }
+        expect_true(sword_max.y - sword_min.y > 0.45f && sword_min.y < 0.70f,
+                    "armed presentation places the sword in a lowered ready position");
+        float shield_outer = armed_shield->vertices.front().position.x;
+        for (const pcw::Vertex& vertex : armed_shield->vertices) {
+            shield_outer = std::max(shield_outer, vertex.position.x);
+        }
+        expect_true(mesh_centre(*armed_shield).x > 0.10f && shield_outer > 0.30f,
+                    "armed presentation keeps the shield on the left forearm");
+        expect_true(mesh_centre(*armed_sword).x < -0.12f, "armed presentation keeps the sword in the right hand");
+        const pcw::Mesh* armed_hand = find_mesh(armed_model, "hand_right");
+        expect_true(armed_hand != nullptr &&
+                        pcw::length(mesh_centre(*armed_sword) - mesh_centre(*armed_hand)) < 0.55f,
+                    "armed presentation keeps the sword seated in the right-hand grip");
+    }
+
+    const pcw::AssembledCharacter helmeted_armed_source = helmeted;
+    const pcw::Pose helmeted_armed = pcw::make_solace_justiciar_armed_pose(helmeted_armed_source);
+    expect_true(helmeted_armed.local.size() == helmeted.skinned.skeleton.bones.size(),
+                "helmeted Justiciar accepts the same armed presentation pose");
+
     const std::filesystem::path temp = std::filesystem::temp_directory_path();
     expect_true(export_skinned_valid(unhelmeted.skinned, temp / "pcw_justiciar_unhelmeted.glb"),
                 "unhelmeted Justiciar export is valid glTF");
     expect_true(export_skinned_valid(helmeted.skinned, temp / "pcw_justiciar_helmeted.glb"),
                 "helmeted Justiciar export is valid glTF");
+    pcw::AnimationClip armed_clip;
+    armed_clip.name = "armed";
+    armed_clip.duration = 1.0f;
+    for (std::size_t i = 0; i < skeleton.bones.size(); ++i) {
+        pcw::AnimationChannel channel;
+        channel.bone_index = static_cast<int>(i);
+        channel.path = pcw::ChannelPath::Rotation;
+        channel.rotation_keys = {{0.0f, armed.local[i].rotation}, {1.0f, armed.local[i].rotation}};
+        armed_clip.channels.push_back(channel);
+    }
+    const pcw::ExportResult armed_glb =
+        pcw::export_animated_glb(unhelmeted.skinned, {armed_clip}, (temp / "pcw_justiciar_armed.glb").string());
+    expect_true(armed_glb.ok, "armed presentation export succeeds");
 
     std::vector<pcw::AnimationClip> clips = pcw::make_humanoid_demo_clips(skeleton);
     const pcw::ExportResult animated =

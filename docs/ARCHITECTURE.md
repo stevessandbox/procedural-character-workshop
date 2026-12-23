@@ -32,7 +32,7 @@ Geometry generation is independent of file export. Humanoid construction depends
 
 ```text
 src/geometry/     mesh representation, conventions, primitives, validation
-src/humanoid/     parameterised humanoid layout and construction
+src/humanoid/     parameterised humanoid layout, construction, and shared stylised head surface
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
@@ -50,7 +50,7 @@ CMake targets:
 | `pcw_core` | Project identity strings used by the existing application and foundation tests |
 | `pcw_geometry` | Mesh types, primitive generators, and validation |
 | `pcw_cgltf` | Vendored cgltf implementation |
-| `pcw_humanoid` | Humanoid parameters, layout, construction, and articulated hands; depends on `pcw_geometry` |
+| `pcw_humanoid` | Humanoid parameters, layout, construction, shared stylised head surface, and articulated hands; depends on `pcw_geometry` |
 | `pcw_skeleton` | Skeleton, bind pose, skin data, and humanoid hierarchy; depends on `pcw_humanoid` |
 | `pcw_animation` | Clips, interpolation, playback, blending, and humanoid demo clips; depends on `pcw_skeleton` |
 | `pcw_skinning` | Vertex-weight assignment and CPU linear blend skinning; depends on `pcw_skeleton` |
@@ -68,7 +68,7 @@ CMake targets:
 | `pcw_generate_armour` | Stage 9B.4 plate kit and generic armoured humanoid demonstration |
 | `pcw_generate_mantle` | Stage 9B.5 underlayer, mantle, and generic mantled humanoid demonstration |
 | `pcw_generate_head` | Stage 9B.6 hair, beard, and unhelmeted or helmeted head-detail demonstration |
-| `pcw_generate_justiciar` | Stage 9B.7 unhelmeted and helmeted Solace Justiciar demonstration |
+| `pcw_generate_justiciar` | Stage 9B.8 unhelmeted, helmeted, and armed Solace Justiciar demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -83,7 +83,7 @@ CMake targets:
 | `pcw_armour_tests` | Plate armour parameters, mesh validation, left/right configuration, rigid binding, joint overlap, animation follow, and GLB export tests |
 | `pcw_mantle_tests` | Underlayer and mantle parameters, mesh validation, asymmetry, materials, clothing deformation, armour regression, and GLB export tests |
 | `pcw_head_tests` | Hair and beard parameters, mesh validation, proportions, materials, head-bone attachment, helmet compatibility, character regression, and GLB export tests |
-| `pcw_justiciar_tests` | Justiciar specification validity, unhelmeted and helmeted assembly, materials, attachments, animation, IK, grip solving, warrior regression, and GLB export tests |
+| `pcw_justiciar_tests` | Justiciar specification validity, unhelmeted and helmeted assembly, materials, attachments, head and shoulder checks, armed presentation, animation, IK, grip solving, warrior regression, and GLB export tests |
 
 ## Geometry API
 
@@ -435,7 +435,7 @@ Static `export_glb` and unanimated `export_skinned_glb` remain available.
 
 | Part | Construction |
 | --- | --- |
-| Head | Scaled UV sphere |
+| Head | Shared stylised head surface: a scaled UV sphere with modest brow, nose, cheek, jaw, and eye-socket deformation |
 | Neck | Multi-ring tube that tapers from the torso toward the head |
 | Torso | Elliptical multi-ring tube with extra rings at the waist, chest, and shoulders |
 | Pelvis | Elliptical multi-ring tube that meets the waist |
@@ -532,7 +532,7 @@ The underlayers contain:
 
 - A padded gambeson made from overlapping front and back elliptical shells plus a short skirt
 - A wrapped neck collar
-- Upper-arm and forearm sleeves
+- Upper-arm and forearm sleeves, plus short inner-shoulder cloth yokes
 - Waist hose and upper-leg hose
 - A leather under-belt
 
@@ -548,9 +548,11 @@ The cloth is a thick draped wrap with inner and outer surfaces. The front openin
 
 ### Hair and beard
 
-`make_hair` builds a reusable short-hair shell from `HairParams`. Flags default off, so existing loadouts stay unchanged. Configurable values include length, volume, shape, hairline, and material. The mesh follows the head ellipsoid rather than sitting on it as a sphere or helmet. The hairline is higher across the forehead, drops around the temples and ears, and continues farther down the sides and nape. Inner and outer surfaces give the mass thickness. The default demonstration uses the `hair` material.
+`sample_head_surface` and `make_head_mesh` define a shared stylised head. The deformable humanoid starts from the existing scaled UV sphere, then applies modest forehead, brow, cheek, nose, jaw, chin, and eye-socket offsets. The Stage 2 rigid mannequin keeps the original scaled sphere. Hair and beard sample the same refined surface so those masses stay fitted to the skull. There is no facial animation, eyeball geometry, or sculpting system.
 
-`make_beard` builds a reusable trimmed beard from `BeardParams`. Configurable values include length, width, fullness, shape, and material. A jaw and cheek wrap tapers toward the chin, and a separate moustache band sits on the upper lip and overlaps the beard. The default demonstration uses the `beard` material. Both pieces are generated in bind-pose body space and bind rigidly to the existing `head` bone.
+`make_hair` builds a reusable short-hair shell from `HairParams`. Flags default off, so existing loadouts stay unchanged. Configurable values include length, volume, shape, hairline, and material. The mesh follows the refined head surface rather than sitting on it as a sphere or helmet. The hairline is higher across the forehead, drops around the temples and ears, and continues farther down the sides and nape. Inner and outer surfaces give the mass thickness. The default demonstration uses the `hair` material.
+
+`make_beard` builds a reusable trimmed beard from `BeardParams`. Configurable values include length, width, fullness, shape, and material. A jaw and cheek wrap tapers toward the chin, and a separate moustache band sits below the nose and overlaps the beard. The default demonstration uses the `beard` material. Both pieces are generated in bind-pose body space and bind rigidly to the existing `head` bone.
 
 `make_haired_humanoid_spec` demonstrates hair and beard together. `make_hair_only_humanoid_spec` and `make_beard_only_humanoid_spec` isolate each piece. `make_helmeted_humanoid_spec` keeps the same head mesh, omits hair and beard, and attaches the existing helmet as removable equipment.
 
@@ -568,7 +570,7 @@ The kit contains:
 - Shoulders and arms: shaped pauldrons, layered shoulder lames, rerebraces, couters, vambraces, gauntlets, and gauntlet cuffs
 - Legs: cuisses, poleyns, greaves, and overlapping sabaton lames
 
-Torso plates use elliptical shells with configurable width, height, curvature, and thickness. Limb plates wrap a tapered shell around the assigned bone axis. Joint cops are shorter, larger-radius plates that overlap the neighbouring limb plates. Gauntlets inflate the existing articulated hand mesh. Left and right pieces can take independent scale and offset values.
+Torso plates use elliptical shells with configurable width, height, curvature, and thickness. Limb plates wrap a tapered shell around the assigned bone axis. Joint cops are shorter, larger-radius plates that overlap the neighbouring limb plates. The gorget drops farther toward the breastplate, pauldrons sit slightly higher and broader, and couters, poleyns, and gauntlet cuffs cover a little more of the joint and wrist. Gauntlets inflate the existing articulated hand mesh. Left and right pieces can take independent scale and offset values.
 
 Each generated piece stores its own mesh, material name, and target bone. Assembly assigns those materials explicitly and binds rigid plates to the stored bone. Gauntlets stay skinned to the hand. Default materials are `steel_blackened` for main plates and `steel_weathered` for cops and lames. Optional trim can use `gold_worn`.
 
@@ -584,7 +586,7 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 ### Hard-surface equipment
 
-`make_helmet_parts` builds an enclosed helm in `head` attachment space: rounded crown, visor plates with a narrow T-shaped slit, optional structural ridges, and optional trim. `helmet_params_from_humanoid` sizes the helm from head proportions. The helmet remains removable equipment.
+`make_helmet_parts` builds an enclosed helm in `head` attachment space: rounded crown, visor plates with a narrow T-shaped slit, optional structural ridges, and optional trim. `helmet_params_from_humanoid` sizes the helm from head proportions and leaves enough depth for the refined nose. The helmet remains removable equipment.
 
 `make_shield_parts` builds a slightly convex round face, raised boss, outer rim, and optional radial or concentric details. The shield is authored with its face along local `+Z` and is intended for `left_forearm`.
 
@@ -616,7 +618,7 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 `make_solace_justiciar_helmeted_spec` copies that same underlying specification, omits hair and beard, and attaches the existing helmet as removable equipment. Both variants keep the sword, shield, mantle, and armour.
 
-The exported files are `justiciar_unhelmeted.glb`, `justiciar_helmeted.glb`, `justiciar_unhelmeted_animated.glb`, and `justiciar_helmeted_animated.glb`. `justiciar_armed.glb` is an inspection export after the existing one-handed grip solve. Bind-pose exports stay in the bind pose.
+The exported files are `justiciar_unhelmeted.glb`, `justiciar_helmeted.glb`, `justiciar_unhelmeted_animated.glb`, and `justiciar_helmeted_animated.glb`. `make_solace_justiciar_armed_pose` copies the bind pose, seats the existing one-handed sword grip in a lowered ready hold, and lowers the left arm so the shield stays on the forearm. `justiciar_unhelmeted_armed.glb`, `justiciar_armed.glb`, and `justiciar_helmeted_armed.glb` keep the skinned bind-pose mesh and play a hold clip named `armed`. Bind-pose exports stay in the bind pose.
 
 ### Character construction limitations
 
@@ -627,13 +629,14 @@ The exported files are `justiciar_unhelmeted.glb`, `justiciar_helmeted.glb`, `ju
 - The assembled export stays in the bind pose. Named hand poses and IK are applied later to a copied pose.
 - Helmet, shield, emblem, sword, and plate generators are simplified hard-surface constructions, not production-film armour.
 - Rigid plates can open small gaps at extreme elbow or knee bends.
-- Hair and beard are readable mass shells fitted to the head ellipsoid. They are not strand cards, grooms, or facial anatomy.
-- There is no facial anatomy or texture painting.
-- The assembled Justiciar uses the existing simplified generators. It is a first complete loadout, not a finished production character.
+- Hair and beard are readable mass shells fitted to the refined head surface. They are not strand cards, grooms, or facial anatomy.
+- The deformable head has modest stylised facial structure. It has no eyeballs, lips, wrinkles, or facial animation.
+- The assembled Justiciar uses the existing simplified generators. It is a refined loadout, not a finished production character.
 - The mantle is a bind-pose drape. It follows existing bones and does not yet have dedicated mantle joints or cloth simulation.
 - Helmeted assembly omits hair and beard so those volumes do not occupy the same space as the enclosed helm.
-- Bind-pose sword placement follows the right-hand attachment. A ready hold uses the existing grip solve on a copied pose.
-- Underlayer sleeves still leave a small opening at the inner shoulder.
+- Bind-pose sword placement follows the right-hand attachment. The armed presentation uses the existing grip and IK systems on a copied pose.
+- Inner-shoulder yokes close most of the sleeve-to-gambeson opening. A lower armpit strip can still show in the A-pose, and further closure would risk torso intersection or weaker shoulder deformation.
+- Posed static export of the armed presentation can invert linear-blend triangles, so the armed files keep the skinned animation path.
 
 ## Inverse kinematics and weapon handling
 
@@ -731,7 +734,7 @@ Animation clips and bind-pose data are not written.
 
 ## Not implemented (future plans)
 
-1. Focused Justiciar visual refinement of the assembled loadout
+1. Further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and closer armour silhouette against the reference
 2. **Stage 5 — AI artwork interpretation** in the original plan
 3. **Stage 6 — Workshop interface** in the original plan
 4. **Stage 7 — Expansion**

@@ -7,15 +7,15 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.9.6";
+    return "0.9.7";
 }
 
 const char* current_stage() {
-    return "Stage 9B.7 - Solace Justiciar assembly and visual demonstration";
+    return "Stage 9B.8 - Solace Justiciar visual refinement";
 }
 
 const char* current_stage_summary() {
-    return "Assembled unhelmeted and helmeted Solace Justiciar loadouts from the existing reusable systems.";
+    return "Refined the assembled Solace Justiciar head, underlayers, armour fit, and armed presentation.";
 }
 
 }  // namespace pcw

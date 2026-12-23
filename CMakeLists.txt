@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.9.6
+    VERSION 0.9.7
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -55,6 +55,7 @@ add_library(pcw_humanoid
     src/humanoid/params.cpp
     src/humanoid/humanoid.cpp
     src/humanoid/deformable.cpp
+    src/humanoid/head.cpp
     src/humanoid/hands.cpp
 )
 target_include_directories(pcw_humanoid

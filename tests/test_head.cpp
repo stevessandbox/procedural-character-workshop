@@ -7,6 +7,8 @@
 #include "character/materials.hpp"
 #include "export/glb.hpp"
 #include "geometry/validate.hpp"
+#include "humanoid/deformable.hpp"
+#include "humanoid/head.hpp"
 #include "skeleton/humanoid_skeleton.hpp"
 #include "skinning/skinning.hpp"
 
@@ -174,6 +176,21 @@ int main() {
 
     const pcw::HumanoidParams body;
     const pcw::HumanoidLayout layout = pcw::layout_humanoid(body);
+    const pcw::Model deformable = pcw::make_deformable_humanoid(body);
+    const pcw::Mesh* head = find_mesh(deformable, "head");
+    expect_true(head != nullptr && pcw::validate_mesh(*head).ok(), "refined head mesh validates");
+    if (head != nullptr) {
+        const pcw::Vec3 head_min = mesh_min(*head);
+        const pcw::Vec3 head_max = mesh_max(*head);
+        expect_true(head_max.z > layout.head_center.z + body.head_depth * 0.50f + 0.008f,
+                    "head geometry includes a readable nose projection");
+        expect_true(head_max.y > layout.head_center.y + body.head_height * 0.45f &&
+                        head_min.y < layout.head_center.y - body.head_height * 0.42f,
+                    "head keeps the existing crown and chin envelope");
+        const pcw::HeadSurfaceSample nose = pcw::sample_head_surface(body, layout, 1.57f, 0.0f);
+        const pcw::HeadSurfaceSample cheek = pcw::sample_head_surface(body, layout, 1.62f, 0.85f);
+        expect_true(nose.position.z > cheek.position.z + 0.006f, "nose sits forward of the cheek plane");
+    }
     const std::vector<pcw::ClothingPiece> hair = pcw::make_hair(body, pcw::make_default_hair_params());
     const std::vector<pcw::ClothingPiece> beard = pcw::make_beard(body, pcw::make_default_beard_params());
     expect_true(hair.size() == 1 && hair.front().name == "hair" && pcw::validate_mesh(hair.front().mesh).ok(),
@@ -200,6 +217,11 @@ int main() {
                 "beard stays on the lower face and jaw");
     expect_true(beard_max.x - beard_min.x > body.head_width * 0.70f && beard_max.z > layout.head_center.z + 0.04f,
                 "beard covers the cheeks and projects at the chin");
+    if (head != nullptr) {
+        expect_true(beard_max.z > mesh_max(*head).z - 0.02f, "beard follows the refined chin and jaw");
+        expect_true(beard_max.z < mesh_max(*head).z + 0.004f, "beard and moustache stay behind the nose tip");
+        expect_true(hair_max.z < mesh_max(*head).z + 0.04f, "hair stays behind the refined face");
+    }
     expect_true(beard_max.y - beard_min.y < body.head_height * 0.70f, "beard remains trimmed rather than flowing");
 
     pcw::HairParams longer = pcw::make_default_hair_params();
@@ -257,6 +279,15 @@ int main() {
     expect_true(meshes_match(*find_mesh(haired.skinned.model, "head"), *find_mesh(helmeted.skinned.model, "head")),
                 "helmet attachment does not rebuild the head geometry");
     expect_true(mesh_rigid_to_bone(helmeted, "helmet", "head"), "helmet remains rigidly attached to the head bone");
+    if (find_mesh(helmeted.skinned.model, "helmet") != nullptr && find_mesh(helmeted.skinned.model, "head") != nullptr) {
+        const pcw::Vec3 helm_min = mesh_min(*find_mesh(helmeted.skinned.model, "helmet"));
+        const pcw::Vec3 helm_max = mesh_max(*find_mesh(helmeted.skinned.model, "helmet"));
+        const pcw::Vec3 face_min = mesh_min(*find_mesh(helmeted.skinned.model, "head"));
+        const pcw::Vec3 face_max = mesh_max(*find_mesh(helmeted.skinned.model, "head"));
+        expect_true(helm_max.z > face_max.z && helm_min.z < face_min.z && helm_max.y > face_max.y &&
+                        helm_min.y < face_min.y,
+                    "helmet encloses the refined head");
+    }
 
     const pcw::Skeleton& skeleton = haired.skinned.skeleton;
     const pcw::Pose bind = pcw::make_bind_pose(skeleton);

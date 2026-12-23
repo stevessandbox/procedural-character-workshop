@@ -3,6 +3,7 @@
 #include "geometry/conventions.hpp"
 #include "geometry/primitives.hpp"
 #include "geometry/validate.hpp"
+#include "humanoid/head.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -211,21 +212,7 @@ Model make_deformable_humanoid(const HumanoidParams& params) {
         make_material("foot", {0.25f, 0.27f, 0.32f}),
     };
 
-    UvSphereParams head_params;
-    head_params.radius = 0.5f;
-    head_params.segments = 16;
-    head_params.rings = 12;
-    head_params.center = layout.head_center;
-    head_params.name = "head";
-    Mesh head = make_uv_sphere(head_params);
-    for (Vertex& vertex : head.vertices) {
-        vertex.position = {layout.head_center.x + (vertex.position.x - layout.head_center.x) * params.head_width,
-                           layout.head_center.y + (vertex.position.y - layout.head_center.y) * params.head_height,
-                           layout.head_center.z + (vertex.position.z - layout.head_center.z) * params.head_depth};
-        vertex.normal = normalize({vertex.normal.x / params.head_width, vertex.normal.y / params.head_height,
-                                   vertex.normal.z / params.head_depth});
-    }
-    add_part(model, std::move(head), 0);
+    add_part(model, make_head_mesh(params, layout), 0);
 
     const float torso_top = layout.torso_center.y + params.torso_length * 0.5f;
     const float torso_bottom = layout.torso_center.y - params.torso_length * 0.5f;

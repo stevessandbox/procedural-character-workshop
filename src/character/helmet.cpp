@@ -52,7 +52,7 @@ HelmetParams helmet_params_from_humanoid(const HumanoidParams& body) {
     HelmetParams params;
     params.width = body.head_width * 1.22f;
     params.height = body.head_height * 1.30f;
-    params.depth = body.head_depth * 1.20f;
+    params.depth = body.head_depth * 1.36f;
     params.visor_width = body.head_width * 0.72f;
     params.seat_offset = {0.0f, -0.08f, 0.0f};
     return params;

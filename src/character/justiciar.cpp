@@ -1,9 +1,14 @@
 #include "character/justiciar.hpp"
 
+#include "animation/animation.hpp"
 #include "character/emblem.hpp"
+#include "character/grip.hpp"
+#include "character/grips.hpp"
 #include "character/helmet.hpp"
 #include "character/shield.hpp"
 #include "humanoid/hands.hpp"
+#include "ik/humanoid_ik.hpp"
+#include "ik/ik.hpp"
 
 namespace pcw {
 namespace {
@@ -94,7 +99,7 @@ CharacterSpec make_solace_justiciar_spec() {
     spec.mantle = make_default_mantle_params();
     spec.mantle.length = 0.78f;
     spec.mantle.width = 0.63f;
-    spec.mantle.clearance = 0.038f;
+    spec.mantle.clearance = 0.044f;
     spec.mantle.drape_bias = 0.13f;
 
     spec.hair = make_default_hair_params();
@@ -130,11 +135,34 @@ CharacterSpec make_solace_justiciar_helmeted_spec() {
     spec.beard = BeardParams{};
 
     HelmetParams helmet = helmet_params_from_humanoid(spec.body);
-    helmet.visor_width = spec.body.head_width * 0.58f;
-    helmet.visor_height = 0.011f;
-    helmet.slit_stem = 0.032f;
+    helmet.width = spec.body.head_width * 1.26f;
+    helmet.height = spec.body.head_height * 1.34f;
+    helmet.depth = spec.body.head_depth * 1.42f;
+    helmet.crown_roundness = 0.82f;
+    helmet.visor_width = spec.body.head_width * 0.52f;
+    helmet.visor_height = 0.010f;
+    helmet.slit_stem = 0.036f;
     spec.equipment.push_back(make_helmet_item("head", helmet));
     return spec;
+}
+
+Pose make_solace_justiciar_armed_pose(const AssembledCharacter& character) {
+    const Skeleton& skeleton = character.skinned.skeleton;
+    const Pose bind = make_bind_pose(skeleton);
+    const WeaponGripDefinition grip = make_one_handed_sword_grip_definition();
+
+    GripSolveRequest request;
+    request.attachment = "right_hand";
+    request.grip = grip.primary;
+    request.target = {-0.24f, 0.94f, 0.12f};
+    request.weapon_axis = {0.03f, -1.0f, 0.10f};
+    request.improve_contact = true;
+    const GripSolveResult hold = solve_weapon_grip(character, bind, request);
+
+    IkChain left = make_humanoid_arm_chain(skeleton, BodySide::Left);
+    const IkApplyResult lowered =
+        apply_two_bone_ik(skeleton, hold.pose, left, {0.27f, 0.90f, 0.16f}, {0.52f, 1.08f, -0.12f});
+    return lowered.pose;
 }
 
 }  // namespace pcw

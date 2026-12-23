@@ -6,7 +6,7 @@ The audit itself included no character implementation. Existing character functi
 
 ## Implementation status
 
-Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 added a reusable layered plate armour kit and a generic armoured humanoid demonstration. Milestone 9B.5 added reusable clothing underlayers and an asymmetric mantle. Milestone 9B.6 added reusable hair and beard generators and unhelmeted head-detail demonstrations. Milestone 9B.7 has since assembled the unhelmeted and helmeted Solace Justiciar loadouts from those reusable systems. The modular warrior still uses its original cloth, metal, and primitive armour path.
+Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 added a reusable layered plate armour kit and a generic armoured humanoid demonstration. Milestone 9B.5 added reusable clothing underlayers and an asymmetric mantle. Milestone 9B.6 added reusable hair and beard generators and unhelmeted head-detail demonstrations. Milestone 9B.7 assembled the unhelmeted and helmeted Solace Justiciar loadouts from those reusable systems. Milestone 9B.8 refined the assembled Justiciar head, underlayer shoulder closure, armour and helmet fit, mantle clearance, and armed presentation. The modular warrior still uses its original cloth, metal, and primitive armour path.
 
 ## Authority and scope
 
@@ -477,6 +477,19 @@ Goal: assemble the character from the reusable parts.
 
 This milestone is now implemented as `make_solace_justiciar_spec` and `make_solace_justiciar_helmeted_spec`. Both variants share one underlying body and loadout. The helmet remains removable equipment. Hair and beard are omitted from the helmeted visible loadout. Bind-pose, animated, and grip-solve inspection exports are generated separately from the modular warrior assets.
 
+### Milestone 9B.8 — Justiciar visual refinement
+
+Goal: refine the assembled Justiciar against the reference without introducing a new construction system.
+
+- Modest facial structure on the existing head, with hair and beard following the same surface
+- Inner-shoulder clothing closure that keeps sleeve deformation stable
+- Armour, helmet, and mantle fit refinements
+- A dedicated armed presentation pose that leaves the bind pose unchanged
+
+This milestone is now implemented. The deformable head, hair, and beard share `sample_head_surface`. Underlayers add chest-weighted inner-shoulder yokes. Plate, helmet, and Justiciar parameters close small fit gaps without adding decorative detail. `make_solace_justiciar_armed_pose` seats the existing one-handed grip in a lowered ready hold and keeps the shield on the left forearm. Bind-pose exports stay in the bind pose. Armed presentation files play a hold clip named `armed`.
+
+Remaining differences from the reference include the stylised face without eyes or sculpted lips, simplified hard-surface plates, the A-pose bind stance, a remaining lower-armpit strip, and the bind-pose mantle drape.
+
 ## 6. Testing strategy
 
 Keep the existing CTest suite as regression cover. Add tests beside each new capability.
@@ -545,7 +558,9 @@ For the assembled character:
 - `assets/generated/justiciar_helmeted.glb` — same loadout with the enclosed helm
 - `assets/generated/justiciar_unhelmeted_animated.glb` — unhelmeted Justiciar with demonstration clips
 - `assets/generated/justiciar_helmeted_animated.glb` — helmeted Justiciar with demonstration clips
-- `assets/generated/justiciar_armed.glb` — posed grip using the existing one-handed solver
+- `assets/generated/justiciar_armed.glb` — unhelmeted armed presentation hold clip
+- `assets/generated/justiciar_unhelmeted_armed.glb` — the same unhelmeted armed presentation
+- `assets/generated/justiciar_helmeted_armed.glb` — helmeted armed presentation hold clip
 
 The modular warrior assets should remain available and unchanged in role.
 
@@ -566,6 +581,6 @@ The modular warrior assets should remain available and unchanged in role.
 
 ## First implementation milestone
 
-The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3 through 9B.7 have since added the equipment generators, the layered plate kit, clothing underlayers, the asymmetric mantle, reusable hair and beard masses, and the assembled Justiciar loadouts.
+The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3 through 9B.8 have since added the equipment generators, the layered plate kit, clothing underlayers, the asymmetric mantle, reusable hair and beard masses, the assembled Justiciar loadouts, and a visual refinement pass on that assembled character.
 
-The next reconstruction step is a focused visual refinement pass on the assembled Justiciar. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+The next reconstruction step is further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and closer armour silhouette against the reference. Do not add AI interpretation or a workshop UI unless that later stage is requested.

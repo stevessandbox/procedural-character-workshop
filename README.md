@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 9B.7 — Solace Justiciar assembly and visual demonstration**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, a reusable layered plate armour kit, reusable clothing underlayers with an asymmetric mantle, reusable hair and beard generators, and assembled unhelmeted and helmeted Solace Justiciar loadouts. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 9B.8 — Solace Justiciar visual refinement**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, a reusable layered plate armour kit, reusable clothing underlayers with an asymmetric mantle, reusable hair and beard generators, and assembled unhelmeted and helmeted Solace Justiciar loadouts with a refined stylised head and an armed presentation pose. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 9B.7 — Solace Justiciar assembly and visual demonstration**
+**Stage 9B.8 — Solace Justiciar visual refinement**
 
 Implemented now:
 
@@ -43,6 +43,8 @@ Implemented now:
 - Reusable clothing underlayers and an asymmetric mantle with configurable materials
 - Reusable short-hair and trimmed-beard generators with separate materials and rigid head-bone attachment
 - Named Solace Justiciar specifications that assemble the existing reusable systems into unhelmeted and helmeted loadouts
+- A shared stylised head surface with readable brow, nose, cheeks, jaw, and eye-socket definition, used by the deformable head, hair, and beard
+- Inner-shoulder cloth yokes, modest plate and helmet fit refinements, and a dedicated armed presentation pose that leaves the bind pose unchanged
 - Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, hard-surface equipment, the plate armour kit, the mantle, head details, and the Justiciar
 
 ## Prerequisites
@@ -285,9 +287,11 @@ By default it writes:
 - `assets/generated/justiciar_helmeted.glb` — the same underlying character with the enclosed helmet equipped and hair and beard omitted
 - `assets/generated/justiciar_unhelmeted_animated.glb` — the unhelmeted Justiciar with idle, walk, attack, and bend clips
 - `assets/generated/justiciar_helmeted_animated.glb` — the helmeted Justiciar with the same clips
-- `assets/generated/justiciar_armed.glb` — an inspection export of the unhelmeted Justiciar after the existing one-handed sword grip solve
+- `assets/generated/justiciar_unhelmeted_armed.glb` — the unhelmeted Justiciar in the armed presentation pose
+- `assets/generated/justiciar_armed.glb` — the same unhelmeted armed presentation, kept for continuity
+- `assets/generated/justiciar_helmeted_armed.glb` — the helmeted Justiciar in the same armed presentation pose
 
-An optional output directory can be passed as the first argument. The Justiciar values live in the named specifications. Generic generators stay independent of character identity. The modular warrior assets remain separate. The helmet remains removable equipment.
+An optional output directory can be passed as the first argument. The Justiciar values live in the named specifications. Generic generators stay independent of character identity. The modular warrior assets remain separate. The helmet remains removable equipment. Bind-pose exports stay in the bind pose. Armed presentation files keep the skinned bind-pose mesh and play a hold clip named `armed`.
 
 ## Geometry conventions
 
