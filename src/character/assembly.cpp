@@ -2,6 +2,7 @@
 
 #include "character/binding.hpp"
 #include "character/mesh_ops.hpp"
+#include "character/plate_armour.hpp"
 #include "geometry/validate.hpp"
 #include "humanoid/deformable.hpp"
 #include "skeleton/humanoid_skeleton.hpp"
@@ -120,6 +121,15 @@ CharacterSpec make_modular_warrior_spec() {
     return spec;
 }
 
+CharacterSpec make_armoured_humanoid_spec() {
+    CharacterSpec spec = make_modular_warrior_spec();
+    spec.name = "armoured_humanoid";
+    spec.clothing.gloves = false;
+    spec.armour = ArmourParams{};
+    spec.plate_armour = make_full_plate_armour_params();
+    return spec;
+}
+
 AssembledCharacter assemble_character(const CharacterSpec& spec) {
     validate_humanoid_params(spec.body);
     validate_hand_params(spec.hands);
@@ -158,6 +168,20 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
     for (Mesh& mesh : armour.meshes) {
         mesh.material_index = static_cast<std::uint32_t>(material_index(materials, material_name_for_mesh(mesh.name)));
         model.meshes.push_back(std::move(mesh));
+    }
+
+    std::vector<PlateArmourPiece> plate_pieces;
+    if (plate_armour_enabled(spec.plate_armour)) {
+        plate_pieces = make_plate_armour(spec.body, spec.hands, spec.plate_armour);
+        for (PlateArmourPiece& piece : plate_pieces) {
+            for (const Mesh& existing : model.meshes) {
+                if (existing.name == piece.name) {
+                    throw std::runtime_error("assembled character already contains mesh '" + piece.name + "'");
+                }
+            }
+            piece.mesh.material_index = static_cast<std::uint32_t>(material_index(materials, piece.material));
+            model.meshes.push_back(piece.mesh);
+        }
     }
 
     assembled.skinned.skeleton = spec.use_articulated_hands ? make_articulated_humanoid_skeleton(spec.body)
@@ -227,6 +251,21 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
         if (equipment != nullptr) {
             const AttachmentPoint* point = find_attachment(assembled.attachments, equipment->attachment);
             assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, point->bone));
+            continue;
+        }
+        const PlateArmourPiece* plate = nullptr;
+        for (const PlateArmourPiece& piece : plate_pieces) {
+            if (piece.name == mesh.name) {
+                plate = &piece;
+                break;
+            }
+        }
+        if (plate != nullptr) {
+            if (plate->rigid) {
+                assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, plate->bone));
+            } else {
+                assembled.skinned.skins.push_back(skin_mesh(mesh, assembled.skinned.skeleton, hand_weights));
+            }
             continue;
         }
         const MeshBindTarget bind = bind_target_for_mesh(mesh.name);

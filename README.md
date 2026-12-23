@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 9B.3 — Hard-surface equipment generators**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, and reusable helmet, shield, chest-emblem, and sword generators. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 9B.4 — Layered plate armour kit**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, and a reusable layered plate armour kit. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 9B.3 — Hard-surface equipment generators**
+**Stage 9B.4 — Layered plate armour kit**
 
 Implemented now:
 
@@ -39,7 +39,8 @@ Implemented now:
 - Forearm and chest attachment points for later shield and emblem equipment
 - Reusable enclosed helmet, round shield, chest emblem, and refined sword generators
 - Multi-part equipment with explicit material assignments and rigid attachment binding
-- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, and hard-surface equipment
+- Reusable layered plate armour generators for torso, shoulders, arms, hands, and legs
+- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, hard-surface equipment, and the plate armour kit
 
 ## Prerequisites
 
@@ -103,6 +104,7 @@ build/pcw_character_tests
 build/pcw_ik_tests
 build/pcw_grip_tests
 build/pcw_equipment_tests
+build/pcw_armour_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -219,6 +221,20 @@ By default it writes:
 
 An optional output directory can be passed as the first argument. The generators stay independent of character identity. The complete Justiciar is not assembled in this stage.
 
+## Generate layered plate armour
+
+```text
+build/pcw_generate_armour
+```
+
+By default it writes:
+
+- `assets/generated/armour_plate_kit.glb` — the standalone plate kit in bind-pose body space
+- `assets/generated/armoured_humanoid.glb` — a generic armoured humanoid using the modular warrior body, clothing, and sword, with the plate kit instead of primitive armour
+- `assets/generated/armoured_humanoid_animated.glb` — the same character with idle, walk, attack, bend, bent-elbow, and bent-knee clips
+
+An optional output directory can be passed as the first argument. The plate generators stay independent of character identity. The modular warrior still uses the original primitive armour path. The complete Justiciar is not assembled in this stage.
+
 ## Geometry conventions
 
 - Right-handed coordinates: `+X` right, `+Y` up, `+Z` forward
@@ -259,6 +275,7 @@ procedural-character-workshop/
     demonstrate_ik.cpp
     demonstrate_grips.cpp
     generate_equipment.cpp
+    generate_armour.cpp
   assets/
     generated/
   third_party/

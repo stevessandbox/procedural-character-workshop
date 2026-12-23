@@ -921,3 +921,98 @@ A temporary three.js viewer opened the Stage 9B.3 assets:
 ### Next action
 
 Continue only when asked. The next reconstruction step is Milestone 9B.4: the layered plate armour kit. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.4 layered plate armour kit
+
+Added a reusable layered plate armour kit on the Stage 9B.2 material and binding path and the Stage 9B.3 hard-surface helpers. The complete Justiciar was not assembled.
+
+### Work completed
+
+- Added wrapped-plate and elliptical-shell helpers for hard-surface armour.
+- Added `PlateArmourParams` and `make_plate_armour` for gorget, breastplate, backplate, faulds, pauldrons, shoulder lames, rerebraces, couters, vambraces, gauntlets, cuisses, poleyns, greaves, and sabatons.
+- Gave each generated piece an explicit material and target bone, with independent left and right scale and offset.
+- Kept the primitive `make_armour` path and the modular warrior loadout unchanged.
+- Added `make_armoured_humanoid_spec`, a plate-kit demonstration, armour tests, and documentation updates.
+
+### Architecture notes
+
+Plate pieces are generated in bind-pose body space. Rigid plates bind to one bone. Joint movement is handled by overlapping cops and lames rather than by deforming a single plate across a joint. Gauntlets stay skinned to the articulated hands. The breastplate remains a separate chest mesh so a later emblem can still use `chest_front`.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+build\pcw_generate_equipment.exe assets\generated
+build\pcw_generate_armour.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.3
+Stage: Stage 9B.4 - Layered plate armour kit
+Reusable layered plate armour generators for torso, arms, and legs. The complete Justiciar has not been assembled.
+```
+
+CTest:
+
+```text
+1/12 Test  #1: foundation .......................   Passed    0.24 sec
+2/12 Test  #2: geometry .........................   Passed    0.22 sec
+3/12 Test  #3: export ...........................   Passed    0.22 sec
+4/12 Test  #4: humanoid .........................   Passed    0.24 sec
+5/12 Test  #5: skeleton .........................   Passed    0.23 sec
+6/12 Test  #6: animation ........................   Passed    0.25 sec
+7/12 Test  #7: skinning .........................   Passed    0.24 sec
+8/12 Test  #8: character ........................   Passed    0.24 sec
+9/12 Test  #9: ik ...............................   Passed    0.25 sec
+10/12 Test #10: grips ............................   Passed    0.25 sec
+11/12 Test #11: equipment ........................   Passed    0.28 sec
+12/12 Test #12: armour ...........................   Passed    0.25 sec
+100% tests passed, 0 tests failed out of 12
+```
+
+The armour tests cover valid and invalid plate parameters, mesh validation, left/right symmetry and independent configuration, explicit materials, rigid bone binding, animated plate follow, joint overlap, IK elbow and knee poses, modular warrior and equipment regression, and GLB export.
+
+Generated samples:
+
+- `armour_plate_kit.glb`
+- `armoured_humanoid.glb`
+- `armoured_humanoid_animated.glb`
+- regenerated modular warrior, IK, grip, and equipment assets
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for the plate kit, armoured humanoid, animated armoured humanoid, modular warrior, equipment warrior, and helmet files.
+
+A temporary three.js viewer opened the Stage 9B.4 assets:
+
+- The plate kit read as layered hard-surface armour rather than inflated primitives
+- The breastplate and backplate formed a distinct torso shell, with overlapping faulds at the waist
+- Pauldrons sat over the shoulders with visible lames, and couters bridged the arm plates
+- Poleyns bridged the thigh and shin plates
+- Bind pose, bent-elbow, and bent-knee views kept the plates on their assigned bones
+- Existing idle, walk, attack, and bend clips remained available on the animated export
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Plate geometry is simplified hard-surface construction.
+- Rigid plates can open small gaps at extreme elbow or knee bends.
+- Sabatons sit over the existing boot blocks rather than replacing them.
+- Mantle, hair, and beard generators have not started.
+- The complete Justiciar has not been assembled.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is Milestone 9B.5: mantle, underlayers, hair, and beard. Do not add AI interpretation or a workshop UI unless that later stage is requested.

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.9.2
+    VERSION 0.9.3
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -119,6 +119,7 @@ add_library(pcw_character
     src/character/poses.cpp
     src/character/clothing.cpp
     src/character/armour.cpp
+    src/character/plate_armour.cpp
     src/character/attachments.cpp
     src/character/binding.cpp
     src/character/hard_surface.cpp
@@ -197,6 +198,11 @@ add_executable(pcw_generate_equipment
 )
 target_link_libraries(pcw_generate_equipment PRIVATE pcw_character pcw_export)
 
+add_executable(pcw_generate_armour
+    examples/generate_armour.cpp
+)
+target_link_libraries(pcw_generate_armour PRIVATE pcw_character pcw_animation pcw_ik pcw_skinning pcw_export)
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(pcw_tests
@@ -273,4 +279,11 @@ if(BUILD_TESTING)
     target_link_libraries(pcw_equipment_tests PRIVATE pcw_character pcw_export pcw_cgltf)
     target_include_directories(pcw_equipment_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
     add_test(NAME equipment COMMAND pcw_equipment_tests)
+
+    add_executable(pcw_armour_tests
+        tests/test_armour.cpp
+    )
+    target_link_libraries(pcw_armour_tests PRIVATE pcw_character pcw_ik pcw_skinning pcw_export pcw_cgltf)
+    target_include_directories(pcw_armour_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME armour COMMAND pcw_armour_tests)
 endif()

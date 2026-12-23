@@ -6,7 +6,7 @@ The audit itself included no character implementation. Existing character functi
 
 ## Implementation status
 
-Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 has since added reusable helmet, shield, chest-emblem, and refined sword generators. The modular warrior still uses its original cloth and metal names. Layered plate, mantle, hair, and beard generators remain later milestones. The complete Justiciar has not been assembled.
+Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 has since added a reusable layered plate armour kit and a generic armoured humanoid demonstration. The modular warrior still uses its original cloth, metal, and primitive armour path. Mantle, hair, and beard generators remain later milestones. The complete Justiciar has not been assembled.
 
 ## Authority and scope
 
@@ -432,6 +432,8 @@ Goal: replace primitive visible armour with parameterised plates.
 
 Demonstrate the kit on the generic humanoid before applying Justiciar proportions.
 
+This milestone is now implemented as `PlateArmourParams` and `make_plate_armour`. The generic demonstration is `make_armoured_humanoid_spec`. Optional gold trim exists as separate meshes. Justiciar-specific mantle and insignia are still omitted.
+
 ### Milestone 9B.5 — Mantle, underlayers, hair, and beard
 
 Goal: complete the unhelmeted silhouette.
@@ -531,6 +533,6 @@ The modular warrior assets should remain available and unchanged in role.
 
 ## First implementation milestone
 
-Start with **Milestone 9B.2 — Materials, binding, and attachments**.
+The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3 and 9B.4 have since added the equipment generators and the layered plate kit.
 
-That work is reusable, small enough to verify, and required by every later Justiciar piece. It should leave the modular warrior intact, add the worn-material set, stop forcing every armour mesh onto `metal`, introduce rigid plate binding, and add the left-forearm shield point. Helmet, shield, plate, and mantle generators should follow only after that assembly path can carry them.
+The next reconstruction step is **Milestone 9B.5 — Mantle, underlayers, hair, and beard**. Do not assemble the complete Justiciar until those silhouette pieces exist.

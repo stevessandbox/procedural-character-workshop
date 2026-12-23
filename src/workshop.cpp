@@ -7,15 +7,15 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.9.2";
+    return "0.9.3";
 }
 
 const char* current_stage() {
-    return "Stage 9B.3 - Hard-surface equipment generators";
+    return "Stage 9B.4 - Layered plate armour kit";
 }
 
 const char* current_stage_summary() {
-    return "Reusable helmet, shield, chest emblem, and refined sword generators. "
+    return "Reusable layered plate armour generators for torso, arms, and legs. "
            "The complete Justiciar has not been assembled.";
 }
 

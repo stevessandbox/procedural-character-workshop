@@ -36,7 +36,7 @@ src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
-src/character/    materials, binding, clothing, armour, attachments, equipment, helmet, shield, emblem, poses, assembly, and grip solving
+src/character/    materials, binding, clothing, armour, plate armour, attachments, equipment, helmet, shield, emblem, poses, assembly, and grip solving
 src/ik/           two-bone IK, joint constraints, and humanoid chain definitions
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
@@ -65,6 +65,7 @@ CMake targets:
 | `pcw_demonstrate_ik` | Stage 7 IK and weapon-grip demonstration |
 | `pcw_demonstrate_grips` | Stage 8 weapon-contact and two-handed grip demonstration |
 | `pcw_generate_equipment` | Stage 9B.3 helmet, shield, emblem, sword, and warrior equipment demonstration |
+| `pcw_generate_armour` | Stage 9B.4 plate kit and generic armoured humanoid demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -76,6 +77,7 @@ CMake targets:
 | `pcw_ik_tests` | Two-bone IK, constraints, hand poses, weapon grip, animation composition, and GLB export tests |
 | `pcw_grip_tests` | Palm orientation, left and right grips, two-handed alignment, reach limits, animation maintenance, and GLB export tests |
 | `pcw_equipment_tests` | Helmet, shield, emblem, refined sword, rigid attachment, and GLB export tests |
+| `pcw_armour_tests` | Plate armour parameters, mesh validation, left/right configuration, rigid binding, joint overlap, animation follow, and GLB export tests |
 
 ## Geometry API
 
@@ -518,7 +520,23 @@ Garment geometry stays separate from the body. Each garment is skinned with the 
 
 ### Armour
 
-`make_armour` builds optional independent pieces: helmet, chest plate, pauldrons, vambraces, and greaves. Dimensions come from body proportions plus simple thickness and scale parameters. Pieces are generated in body space. Assembly then binds plate meshes rigidly to one bone, while body, clothing, gloves, and later gauntlets stay skinned. No faction or character identity is hardcoded.
+`make_armour` builds optional independent pieces: helmet, chest plate, pauldrons, vambraces, and greaves. Dimensions come from body proportions plus simple thickness and scale parameters. Pieces are generated in body space. Assembly then binds plate meshes rigidly to one bone, while body, clothing, gloves, and later gauntlets stay skinned. No faction or character identity is hardcoded. The modular warrior still uses this primitive path.
+
+### Layered plate armour
+
+`make_plate_armour` builds a reusable hard-surface kit from `PlateArmourParams`. Flags default off, so existing loadouts stay unchanged. `make_full_plate_armour_params` enables the complete kit.
+
+The kit contains:
+
+- Torso: gorget, breastplate, backplate, and overlapping faulds
+- Shoulders and arms: shaped pauldrons, layered shoulder lames, rerebraces, couters, vambraces, gauntlets, and gauntlet cuffs
+- Legs: cuisses, poleyns, greaves, and overlapping sabaton lames
+
+Torso plates use elliptical shells with configurable width, height, curvature, and thickness. Limb plates wrap a tapered shell around the assigned bone axis. Joint cops are shorter, larger-radius plates that overlap the neighbouring limb plates. Gauntlets inflate the existing articulated hand mesh. Left and right pieces can take independent scale and offset values.
+
+Each generated piece stores its own mesh, material name, and target bone. Assembly assigns those materials explicitly and binds rigid plates to the stored bone. Gauntlets stay skinned to the hand. Default materials are `steel_blackened` for main plates and `steel_weathered` for cops and lames. Optional trim can use `gold_worn`.
+
+`make_armoured_humanoid_spec` demonstrates the kit on the modular warrior body with primitive armour and gloves turned off. The breastplate remains a separate chest mesh so a later emblem can still attach to `chest_front`.
 
 ### Attachment points and equipment
 
@@ -540,25 +558,28 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 ### Materials
 
-`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. `make_workshop_material_library` adds `hair`, `cloth_dark`, `leather_dark`, `steel_blackened`, `gold_worn`, and `steel_weathered`. Clothing and simple armour still receive materials by mesh name. Equipment parts assign materials explicitly. The modular warrior still maps tunic and trousers to `cloth`, boots and belt to `leather`, and its simple armour to `metal`. Missing material names fail assembly. GLB export already writes metallic-roughness factors. Textures remain a later capability.
+`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. `make_workshop_material_library` adds `hair`, `cloth_dark`, `leather_dark`, `steel_blackened`, `gold_worn`, and `steel_weathered`. Clothing and simple armour still receive materials by mesh name. Equipment parts and plate-armour pieces assign materials explicitly. The modular warrior still maps tunic and trousers to `cloth`, boots and belt to `leather`, and its simple armour to `metal`. Missing material names fail assembly. GLB export already writes metallic-roughness factors. Textures remain a later capability.
 
 ### Binding
 
-`bind_target_for_mesh` chooses how an assembled mesh follows the skeleton. Body, clothing, mantle, hair, beard, gloves, and gauntlets use automatic skin weights. Plate pieces, including the current chest plate, pauldrons, vambraces, greaves, and helmet, bind rigidly to one bone with weight 1. Equipment continues to bind rigidly to its attachment bone.
+`bind_target_for_mesh` chooses how an assembled mesh follows the skeleton. Body, clothing, mantle, hair, beard, gloves, and gauntlets use automatic skin weights. Plate pieces, including the current chest plate, pauldrons, vambraces, greaves, and helmet, bind rigidly to one bone with weight 1. Generated plate-kit pieces use the bone stored on the piece, with `bind_target_for_mesh` remaining as a fallback. Equipment continues to bind rigidly to its attachment bone.
 
 ### Demonstration warrior
 
 `make_modular_warrior_spec` is a generic loadout: deformable body, articulated hands, tunic, trousers, boots, gloves, belt, chest and shoulder armour, grip-pose data, and a sword on `right_hand`. The exported file is `modular_warrior.glb`.
+
+`make_armoured_humanoid_spec` starts from that warrior loadout, disables primitive armour and gloves, and enables the full plate kit. The exported files are `armoured_humanoid.glb` and `armoured_humanoid_animated.glb`.
 
 ### Character construction limitations
 
 - Hands, clothing, armour, and equipment remain separate meshes rather than one welded character.
 - Finger segments are simple cylinders. Overlap reduces joint gaps, but the fingers are not a continuous skin.
 - Clothing is inflated body geometry, not simulated cloth.
-- Armour is a small set of primitive or inflated shapes.
+- The modular warrior still uses the primitive armour path. The plate kit is a separate reusable loadout.
 - The assembled export stays in the bind pose. Named hand poses and IK are applied later to a copied pose.
-- Helmet, shield, emblem, and sword generators are simplified hard-surface constructions, not production-film armour.
-- Layered plate, mantle, hair, and beard generators are not implemented yet.
+- Helmet, shield, emblem, sword, and plate generators are simplified hard-surface constructions, not production-film armour.
+- Rigid plates can open small gaps at extreme elbow or knee bends.
+- Mantle, hair, and beard generators are not implemented yet.
 - There is no facial anatomy, texture painting, or assembled Justiciar character.
 
 ## Inverse kinematics and weapon handling
@@ -657,7 +678,7 @@ Animation clips and bind-pose data are not written.
 
 ## Not implemented (future plans)
 
-1. Layered plate, mantle, hair, beard, and assembled Justiciar reconstruction
+1. Mantle, hair, beard, and assembled Justiciar reconstruction
 2. **Stage 5 — AI artwork interpretation** in the original plan
 3. **Stage 6 — Workshop interface** in the original plan
 4. **Stage 7 — Expansion**
