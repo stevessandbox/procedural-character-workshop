@@ -11,7 +11,7 @@ The workshop is intended as a modular, engine-independent pipeline.
 | Geometry core | Mesh construction and validation: vertices, faces, normals, UVs, primitives, custom shapes, and mesh operations. | Implemented, including Stage 2 humanoid parts |
 | Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Reusable metallic-roughness materials and UVs implemented. Textures remain future work |
 | Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, finger bones, rigid association, automatic weights, linear blend skinning, attachment points, and basic joint limits implemented |
-| Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, crossfade blending, named hand-pose application, two-bone IK, and weapon-grip solving implemented |
+| Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, crossfade blending, named hand-pose application, two-bone IK, weapon-grip solving, and two-handed holds implemented |
 | AI artwork interpreter | Analyses sprites and references and produces structured character descriptions and parameter proposals. | Future |
 | Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static, skinned, animated, and assembled-character GLB export implemented |
 | Workshop interface and viewer | A later interface for importing references, editing parameters, previewing models, and managing exports. | Future |
@@ -55,7 +55,7 @@ CMake targets:
 | `pcw_animation` | Clips, interpolation, playback, blending, and humanoid demo clips; depends on `pcw_skeleton` |
 | `pcw_skinning` | Vertex-weight assignment and CPU linear blend skinning; depends on `pcw_skeleton` |
 | `pcw_ik` | Two-bone IK, joint constraints, and humanoid arm/leg chains; depends on `pcw_animation` |
-| `pcw_character` | Modular character construction, hand-pose application, and weapon-grip solving; depends on `pcw_skinning`, `pcw_animation`, and `pcw_ik` |
+| `pcw_character` | Modular character construction, hand-pose application, grip definitions, and weapon-grip solving; depends on `pcw_skinning`, `pcw_animation`, and `pcw_ik` |
 | `pcw_export` | Static, skinned, and animated GLB export; depends on `pcw_geometry`, `pcw_skeleton`, and `pcw_animation` |
 | `pcw` | Existing command-line application |
 | `pcw_generate_primitives` | Stage 1 demonstration |
@@ -63,6 +63,7 @@ CMake targets:
 | `pcw_animate_humanoid` | Animation playback and export demonstration |
 | `pcw_generate_character` | Stage 6 modular warrior demonstration |
 | `pcw_demonstrate_ik` | Stage 7 IK and weapon-grip demonstration |
+| `pcw_demonstrate_grips` | Stage 8 weapon-contact and two-handed grip demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -72,6 +73,7 @@ CMake targets:
 | `pcw_skinning_tests` | Deformable geometry, weights, skinning, and animated export tests |
 | `pcw_character_tests` | Hands, clothing, armour, attachments, materials, assembly, and GLB export tests |
 | `pcw_ik_tests` | Two-bone IK, constraints, hand poses, weapon grip, animation composition, and GLB export tests |
+| `pcw_grip_tests` | Palm orientation, left and right grips, two-handed alignment, reach limits, animation maintenance, and GLB export tests |
 
 ## Geometry API
 
@@ -492,7 +494,7 @@ HumanoidParams / HandParams
 
 ### Hands and fingers
 
-`layout_hand` builds a mirrored left/right layout from body proportions and `HandParams`: width, palm length, finger length, palm thickness, and finger thickness. `make_hand_mesh` builds one combined mesh per hand: an oriented palm box plus three cylindrical segments for the thumb and each finger.
+`layout_hand` builds a mirrored left/right layout from body proportions and `HandParams`: width, palm length, finger length, palm thickness, and finger thickness. `make_hand_mesh` builds one combined mesh per hand: an oriented palm box plus three cylindrical segments for the thumb and each finger. Neighbouring finger segments overlap, and the first segment is seated into the palm, so the simple cylinders leave smaller visual gaps.
 
 Reusable hand poses are `open`, `relaxed`, `fist`, and `grip`. `apply_hand_pose` curls finger bones toward the palm. Missing finger bones are ignored, so the 22-bone skeleton remains usable. Left and right hands can be posed independently.
 
@@ -520,7 +522,7 @@ Garment geometry stays separate from the body. Each garment is skinned with the 
 
 `make_humanoid_attachment_points` defines `right_hand`, `left_hand`, `back`, `belt`, and `head`. Each point stores a bone name and a local transform. The world matrix is `bone_global * local_offset`. Hand attachments sit slightly along the hand and into the palm, so a held handle can be wrapped by the fingers.
 
-Equipment meshes stay in attachment local space until assembly. The demonstration sword uses a grip centre at the origin and a blade along local `+Y`, matching the hand-bone axis. `make_sword_grip` stores that grip centre, axis, radius, and length. After placement, equipment is rigidly skinned to the attachment bone.
+Equipment meshes stay in attachment local space until assembly. The demonstration sword uses a grip centre at the origin and a blade along local `+Y`, matching the hand-bone axis. `make_sword_grip` stores that grip centre, axis, radius, and length. `make_sword_secondary_grip` stores a second handle reference toward the pommel for two-handed swords. After placement, equipment is rigidly skinned to the attachment bone.
 
 ### Materials
 
@@ -533,7 +535,7 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 ### Character construction limitations
 
 - Hands, clothing, armour, and equipment remain separate meshes rather than one welded character.
-- Finger segments are simple cylinders and can show gaps at the joints.
+- Finger segments are simple cylinders. Overlap reduces joint gaps, but the fingers are not a continuous skin.
 - Clothing is inflated body geometry, not simulated cloth.
 - Armour is a small set of primitive or inflated shapes.
 - The assembled export stays in the bind pose. Named hand poses and IK are applied later to a copied pose.
@@ -576,7 +578,7 @@ These limits keep the solver from producing obviously reversed or anatomically i
 
 ### Hand poses and weapon grip
 
-`apply_hand_pose` writes finger rotations onto a copied pose. `open` keeps the bind pose. `relaxed`, `fist`, and `grip` curl toward the palm. `grip` uses a lighter wrap curl so the fingers can close around a palm-seated handle.
+`apply_hand_pose` writes finger rotations onto a copied pose. `open` keeps the bind pose. `relaxed`, `fist`, and `grip` curl toward the palm. `grip` uses a wrap curl so the fingers can close around a palm-seated handle. An optional curl scale adjusts tightness without adding a new pose name.
 
 `solve_weapon_grip` lives in `pcw_character` because it needs attachments and equipment:
 
@@ -584,18 +586,54 @@ These limits keep the solver from producing obviously reversed or anatomically i
 2. Place that grip on the requested target.
 3. Solve the supporting arm with IK.
 4. Optionally align the grip axis.
-5. Apply the requested hand pose.
-6. Leave the existing attachment and rigid equipment skin in place, so the weapon follows the hand.
+5. When contact improvement is enabled, roll the hand so the palm faces the handle.
+6. Apply the requested hand pose.
+7. Optionally refine finger curl toward the handle surface.
+8. Leave the existing attachment and rigid equipment skin in place, so the weapon follows the hand.
 
-A secondary attachment name is accepted for later two-handed grips and is unused in this stage.
+A secondary attachment name is validated when present. Two-handed holds use `solve_two_handed_grip`.
+
+## Weapon contact and two-handed grips
+
+Grip definitions live in `pcw_character` and stay independent of character identity. `WeaponGripDefinition` stores the primary and secondary `GripReference` transforms, palm-facing requirements, contact parameters, and the named hand pose. Stage 8 provides `one_handed_sword` and `two_handed_sword`.
+
+Contact settings are parameters: curl scale, wrap clearance, palm facing, palm alignment, and wrap refinement. Left and right hands use the same rules. Default palm facing points each palm toward the midline so the handle sits in the palm.
+
+### Two-handed solving
+
+`solve_two_handed_grip` treats the weapon as the shared object:
+
+1. Solve the primary hand onto the primary grip target, using the existing one-handed path.
+2. Read the weapon transform from the primary attachment.
+3. Derive the secondary target from the weapon's secondary grip reference.
+4. Solve the secondary arm onto that derived point and align it to the same weapon axis.
+5. Leave the primary arm unchanged after the secondary solve.
+
+The two arms do not share bones, so solving the second arm does not move the first. Simultaneous coupled arm IK is not used. If either target is unreachable, the existing two-bone clamp keeps the pose finite and the result reports that the grip was not reached.
+
+Weapon alignment is maintained because the weapon stays rigidly attached to the primary hand. After both hands are placed, the secondary hand is measured against the secondary reference on that same weapon transform.
+
+The composition order remains:
+
+```text
+animation evaluation -> IK adjustments -> final pose -> skin deformation
+```
+
+Animation clips and bind-pose data are not written.
+
+### Contact and two-handed limitations
+
+- Finger wrap is a parameterized curl toward the handle. It is not a physics or collision solver.
+- Finger segments remain simple cylinders, so small joint gaps can still appear.
+- Two-handed solving is sequential. There is no coupled full-body or dual-arm IK.
+- Baked two-handed poses can invert a few linear-blend triangles near the shoulders. Demonstration two-handed assets therefore keep the skinned animation path.
 
 ### IK limitations
 
 - Only two-bone chains are solved. There is no full-body IK or centre-of-mass control.
 - Joint limits are coarse swing and hinge clamps.
 - There is no foot planting, procedural walking, or physics.
-- Finger wrap uses named curl poses on simple cylindrical fingers. It is not a contact or collision solver.
-- Two-handed weapon animation is not implemented.
+- Finger wrap uses named curl poses and a parameterized handle wrap on simple cylindrical fingers. It is not a contact or collision solver.
 
 ## Not implemented (future plans)
 
@@ -604,9 +642,7 @@ A secondary attachment name is accepted for later two-handed grips and is unused
 3. **Stage 6 — Workshop interface** in the original plan
 4. **Stage 7 — Expansion**
 
-Later work also includes textures, morph targets, cloth simulation, two-handed weapon animation, and multi-format export.
-
-Later work also includes textures, morph targets, cloth simulation, and multi-format export.
+Later work also includes textures, morph targets, cloth simulation, richer two-handed weapon animation, and multi-format export.
 
 ## Scope boundaries
 

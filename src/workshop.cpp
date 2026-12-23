@@ -7,15 +7,15 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.8.0";
+    return "0.9.0";
 }
 
 const char* current_stage() {
-    return "Stage 7 - Inverse kinematics and weapon handling";
+    return "Stage 8 - Weapon contact and two-handed grips";
 }
 
 const char* current_stage_summary() {
-    return "Two-bone IK, joint constraints, hand-pose application, and weapon grip solving. "
+    return "Improved hand-to-weapon contact, reusable grip definitions, and two-handed weapon holds. "
            "Later animation and interface stages have not started.";
 }
 

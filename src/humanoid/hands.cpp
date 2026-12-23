@@ -179,7 +179,21 @@ Mesh make_hand_mesh(const HandLayout& layout, const HandParams& params, const st
                                         palm_frame));
     for (const FingerLayout& finger : layout.fingers) {
         for (int segment = 0; segment < 3; ++segment) {
-            append_mesh(mesh, make_oriented_cylinder(finger.joints[segment], finger.joints[segment + 1], finger.radius));
+            Vec3 start = finger.joints[segment];
+            Vec3 end = finger.joints[segment + 1];
+            const Vec3 direction = end - start;
+            const float segment_length = length(direction);
+            if (segment_length > 1.0e-5f) {
+                const Vec3 axis = direction * (1.0f / segment_length);
+                // Overlap neighbouring segments and seat the first segment in the
+                // palm so the simple cylinders leave smaller visual gaps.
+                const float overlap = finger.radius * 0.55f;
+                start = start - axis * (segment == 0 ? overlap * 0.85f : overlap);
+                if (segment < 2) {
+                    end = end + axis * overlap;
+                }
+            }
+            append_mesh(mesh, make_oriented_cylinder(start, end, finger.radius));
         }
     }
     return mesh;

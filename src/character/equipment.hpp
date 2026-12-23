@@ -14,8 +14,8 @@ struct SwordParams {
     float guard_width = 0.12f;
 };
 
-// Grip centre and handle axis in equipment local space. Two-handed weapons can
-// add a second reference later without changing this primary grip.
+// Grip centre and handle axis in equipment local space. A weapon can carry more
+// than one reference; the primary grip remains the attachment origin.
 struct GripReference {
     Vec3 local_position;
     Vec3 local_axis{0.0f, 1.0f, 0.0f};
@@ -28,6 +28,13 @@ struct GripReference {
 Mesh make_sword_mesh(const SwordParams& params = {});
 
 GripReference make_sword_grip(const SwordParams& params = {});
+
+// Longer handle used by the two-handed sword definition. The one-handed sword
+// keeps its original dimensions.
+SwordParams make_two_handed_sword_params();
+
+// Secondary handle reference toward the pommel, still on the same grip axis.
+GripReference make_sword_secondary_grip(const SwordParams& params = {});
 
 EquipmentItem make_sword_item(const std::string& attachment = "right_hand", const SwordParams& params = {});
 

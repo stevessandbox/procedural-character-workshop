@@ -17,7 +17,7 @@ float curl_for_pose(HandPoseId pose, int finger, int joint) {
             return finger == 0 ? 0.70f + 0.22f * static_cast<float>(joint) : 1.05f + 0.18f * static_cast<float>(joint);
         case HandPoseId::Grip:
             // A wrap curl, lighter than a fist, so fingertips close around a palm-seated handle.
-            return finger == 0 ? 0.16f + 0.05f * static_cast<float>(joint) : 0.20f + 0.06f * static_cast<float>(joint);
+            return finger == 0 ? 0.18f + 0.06f * static_cast<float>(joint) : 0.22f + 0.07f * static_cast<float>(joint);
     }
     return 0.0f;
 }
@@ -27,7 +27,7 @@ Vec3 palm_normal_from_hand(const Mat4& hand_global) {
     return normalize(mat4_axis(hand_global, 2) * -1.0f);
 }
 
-void curl_hand(const Skeleton& skeleton, Pose& pose, BodySide side, HandPoseId hand_pose) {
+void curl_hand(const Skeleton& skeleton, Pose& pose, BodySide side, HandPoseId hand_pose, float curl_scale) {
     const int hand = find_bone(skeleton, side == BodySide::Left ? "hand_left" : "hand_right");
     if (hand < 0) {
         return;
@@ -39,7 +39,7 @@ void curl_hand(const Skeleton& skeleton, Pose& pose, BodySide side, HandPoseId h
             if (bone < 0) {
                 continue;
             }
-            const float curl = curl_for_pose(hand_pose, finger, joint);
+            const float curl = curl_for_pose(hand_pose, finger, joint) * curl_scale;
             if (curl == 0.0f) {
                 continue;
             }
@@ -80,15 +80,19 @@ const char* hand_pose_name(HandPoseId pose) {
     return "open";
 }
 
-Pose apply_hand_pose(const Skeleton& skeleton, Pose pose, HandPoseId hand_pose, bool left, bool right) {
+Pose apply_hand_pose(const Skeleton& skeleton, Pose pose, HandPoseId hand_pose, bool left, bool right,
+                     float curl_scale) {
     if (pose.local.size() != skeleton.bones.size()) {
         throw AnimationError("hand pose requires a pose that matches the skeleton");
     }
+    if (curl_scale < 0.0f) {
+        throw AnimationError("hand pose curl scale must be zero or greater");
+    }
     if (left) {
-        curl_hand(skeleton, pose, BodySide::Left, hand_pose);
+        curl_hand(skeleton, pose, BodySide::Left, hand_pose, curl_scale);
     }
     if (right) {
-        curl_hand(skeleton, pose, BodySide::Right, hand_pose);
+        curl_hand(skeleton, pose, BodySide::Right, hand_pose, curl_scale);
     }
     return pose;
 }

@@ -632,3 +632,97 @@ A temporary three.js viewer opened the Stage 7 assets:
 ### Next action
 
 Continue only when asked. The next useful articulated-movement step is tighter grip contact, two-handed holds, or later locomotion. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 8 weapon contact and two-handed grips
+
+Improved hand-to-weapon contact and added foundational two-handed sword holds on top of the Stage 7 IK and grip path. The Justiciar was not introduced.
+
+### Work completed
+
+- Reviewed `pcw_ik`, `pcw_character`, skeleton, animation, attachments, equipment, and hand poses before changing the grip path.
+- Kept the animation evaluation → IK → final pose → skin deformation order. Clips and bind-pose data stay unchanged.
+- Rolled each holding hand so the palm faces the handle, with left and right hands using the same rules.
+- Added parameterized curl scale, wrap clearance, palm facing, and wrap refinement. Named poses remain `open`, `relaxed`, `fist`, and `grip`.
+- Overlapped neighbouring finger cylinders and seated the first segment in the palm to reduce visible joint gaps.
+- Added reusable `one_handed_sword` and `two_handed_sword` grip definitions, including a secondary handle reference toward the pommel.
+- Implemented `solve_two_handed_grip`: the primary hand places the weapon, the secondary target is derived from the weapon, and the second arm is solved to that shared object.
+- Documented that the arms are solved sequentially. Coupled dual-arm IK is not used, because the second arm does not share bones with the first and therefore does not destabilise it.
+- Added grip tests, a Stage 8 demonstration program, and documentation updates.
+
+### Architecture notes
+
+`pcw_ik` remains character-independent. Grip definitions and two-handed solving live in `pcw_character` because they need attachments and equipment. The weapon stays rigidly skinned to the primary attachment, so alignment is maintained after both hands are placed.
+
+Two-handed demonstration assets use the skinned animation path. Baking those poses into a static mesh can invert a few linear-blend triangles near the shoulders.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.0
+Stage: Stage 8 - Weapon contact and two-handed grips
+Improved hand-to-weapon contact, reusable grip definitions, and two-handed weapon holds. Later animation and interface stages have not started.
+```
+
+CTest:
+
+```text
+1/10 Test  #1: foundation .......................   Passed    0.21 sec
+2/10 Test  #2: geometry .........................   Passed    0.23 sec
+3/10 Test  #3: export ...........................   Passed    0.24 sec
+4/10 Test  #4: humanoid .........................   Passed    0.23 sec
+5/10 Test  #5: skeleton .........................   Passed    0.23 sec
+6/10 Test  #6: animation ........................   Passed    0.25 sec
+7/10 Test  #7: skinning .........................   Passed    0.24 sec
+8/10 Test  #8: character ........................   Passed    0.22 sec
+9/10 Test  #9: ik ...............................   Passed    0.22 sec
+10/10 Test #10: grips ............................   Passed    0.23 sec
+100% tests passed, 0 tests failed out of 10
+```
+
+The grip tests cover left and right primary-hand grips, secondary grip positioning, two-handed weapon alignment, reachable and unreachable configurations, palm orientation, finger-pose application, grip maintenance during animation, bind-pose preservation, and one-handed regression.
+
+Generated samples:
+
+- `modular_warrior_grip_existing.glb` — Stage 7 one-handed sword hold
+- `modular_warrior_grip.glb` — improved one-handed sword hold
+- `modular_warrior_grips.glb` — clips `one_handed` and `one_handed_move`
+- `modular_warrior_two_handed.glb` — two-handed sword hold
+- `modular_warrior_two_handed_move.glb` — clips `two_handed` and `two_handed_move`
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for those files, plus `modular_warrior.glb` and `modular_warrior_ik.glb`.
+
+A temporary three.js viewer opened the Stage 8 assets:
+
+- The improved one-handed hold seated the handle in the palm, with fingers wrapping the handle
+- The two-handed hold placed both hands on the same sword, primary hand nearer the guard and secondary hand toward the pommel
+- The moving two-handed clip kept both hands on the sword while the arms changed position
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Joint limits are coarse swing and hinge clamps, not a full anatomical rig.
+- Finger wrap is a parameterized curl on simple cylindrical fingers. It is not a contact solver.
+- Two-handed solving is sequential. There is no coupled dual-arm or full-body IK.
+- Foot planting, procedural walking, AI interpretation, and the workshop interface have not started.
+
+### Next action
+
+Continue only when asked. The next useful step is richer weapon animation on this grip foundation, later locomotion, or the Justiciar reconstruction when that stage is requested. Do not add AI interpretation or a workshop UI unless that later stage is requested.

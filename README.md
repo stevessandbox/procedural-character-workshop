@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 7 — Inverse kinematics and weapon handling**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, and a reusable IK and weapon-grip path. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 8 — Weapon contact and two-handed grips**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, and foundational two-handed weapon holds. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 7 — Inverse kinematics and weapon handling**
+**Stage 8 — Weapon contact and two-handed grips**
 
 Implemented now:
 
@@ -33,7 +33,9 @@ Implemented now:
 - Two-bone inverse kinematics with pole targets, reach clamping, and basic joint limits
 - Humanoid arm and leg chains resolved from skeleton bone names
 - Applied hand poses and a reusable weapon-grip solve that keeps the existing attachment points
-- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, and IK weapon handling
+- Parameterised palm alignment, finger wrap, and reusable one-handed and two-handed sword grip definitions
+- Two-handed grip solving that treats the weapon as the shared object held by both hands
+- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, and two-handed grips
 
 ## Prerequisites
 
@@ -95,6 +97,7 @@ build/pcw_animation_tests
 build/pcw_skinning_tests
 build/pcw_character_tests
 build/pcw_ik_tests
+build/pcw_grip_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -179,6 +182,22 @@ By default it writes:
 
 An optional output directory can be passed as the first argument. The demonstration uses the existing modular warrior. The IK module itself does not depend on that character.
 
+## Demonstrate weapon contact and two-handed grips
+
+```text
+build/pcw_demonstrate_grips
+```
+
+By default it writes:
+
+- `assets/generated/modular_warrior_grip_existing.glb` — the Stage 7 one-handed sword hold
+- `assets/generated/modular_warrior_grip.glb` — the improved one-handed sword hold with palm alignment and finger wrap
+- `assets/generated/modular_warrior_grips.glb` — clips `one_handed` and `one_handed_move`
+- `assets/generated/modular_warrior_two_handed.glb` — a two-handed sword hold
+- `assets/generated/modular_warrior_two_handed_move.glb` — clips `two_handed` and `two_handed_move`
+
+An optional output directory can be passed as the first argument. The demonstration uses the existing modular warrior. Grip definitions stay independent of character identity.
+
 ## Geometry conventions
 
 - Right-handed coordinates: `+X` right, `+Y` up, `+Z` forward
@@ -216,6 +235,7 @@ procedural-character-workshop/
     animate_humanoid.cpp
     generate_character.cpp
     demonstrate_ik.cpp
+    demonstrate_grips.cpp
   assets/
     generated/
   third_party/
@@ -226,6 +246,6 @@ procedural-character-workshop/
 
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) — vision, principles, architecture, and seven-stage roadmap
 - [docs/PROJECT_PLAN.docx](docs/PROJECT_PLAN.docx) — original plan document
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, skinning, character construction, IK, and export architecture, plus future plans
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, skinning, character construction, IK, weapon contact, and export architecture, plus future plans
 - [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) — milestone notes, build results, and outstanding issues
 - [third_party/README.md](third_party/README.md) — vendored dependency notes

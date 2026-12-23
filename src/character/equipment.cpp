@@ -53,6 +53,22 @@ GripReference make_sword_grip(const SwordParams& params) {
     return grip;
 }
 
+SwordParams make_two_handed_sword_params() {
+    SwordParams params;
+    params.blade_length = 0.80f;
+    params.grip_length = 0.24f;
+    params.grip_radius = 0.015f;
+    params.guard_width = 0.14f;
+    return params;
+}
+
+GripReference make_sword_secondary_grip(const SwordParams& params) {
+    GripReference grip = make_sword_grip(params);
+    // Place the off-hand toward the pommel, still on the handle.
+    grip.local_position = {0.0f, -params.grip_length * 0.38f, 0.0f};
+    return grip;
+}
+
 EquipmentItem make_sword_item(const std::string& attachment, const SwordParams& params) {
     EquipmentItem item;
     item.name = "sword";
