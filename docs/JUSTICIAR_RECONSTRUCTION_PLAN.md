@@ -6,7 +6,7 @@ The audit itself included no character implementation. Existing character functi
 
 ## Implementation status
 
-Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 added a reusable layered plate armour kit and a generic armoured humanoid demonstration. Milestone 9B.5 added reusable clothing underlayers and an asymmetric mantle. Milestone 9B.6 added reusable hair and beard generators and unhelmeted head-detail demonstrations. Milestone 9B.7 assembled the unhelmeted and helmeted Solace Justiciar loadouts from those reusable systems. Milestone 9B.8 refined the assembled Justiciar head, underlayer shoulder closure, armour and helmet fit, mantle clearance, and armed presentation. Milestone 9B.9 refined the armour and equipment shapes: a profiled breastplate, shaped limb plates, a solid round shield, a tapered one-handed sword, and a more practical helmet silhouette. The modular warrior still uses its original cloth, metal, and primitive armour path.
+Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 added a reusable layered plate armour kit and a generic armoured humanoid demonstration. Milestone 9B.5 added reusable clothing underlayers and an asymmetric mantle. Milestone 9B.6 added reusable hair and beard generators and unhelmeted head-detail demonstrations. Milestone 9B.7 assembled the unhelmeted and helmeted Solace Justiciar loadouts from those reusable systems. Milestone 9B.8 refined the assembled Justiciar head, underlayer shoulder closure, armour and helmet fit, mantle clearance, and armed presentation. Milestone 9B.9 refined the armour and equipment shapes: a profiled breastplate, shaped limb plates, a solid round shield, a tapered one-handed sword, and a more practical helmet silhouette. Milestone 9B.10 added a hybrid proof: one authored breastplate imported into the existing assembly, with the procedural breastplate generator kept for comparison. The modular warrior still uses its original cloth, metal, and primitive armour path.
 
 ## Authority and scope
 
@@ -503,6 +503,50 @@ This milestone is now implemented. The reusable plate, shield, sword, and helmet
 
 Remaining differences from the reference include the stylised face, limb plates that still read as simplified wraps, the A-pose bind stance, a remaining lower-armpit strip, and the bind-pose mantle drape.
 
+### Milestone 9B.10 — Reference-guided hybrid breastplate proof of concept
+
+Goal: test whether one externally authored hero piece can be imported into the existing PCW pipeline and improve Justiciar likeness without replacing the procedural generators.
+
+The Stage 9B.9 audit concluded that the current wrap and shell generators can assemble a modular armoured figure, but cannot reproduce the reference breastplate through parameter refinement alone. This milestone authors one breastplate outside the workshop and imports it through a small reusable GLB path.
+
+#### Breastplate landmark specification
+
+The Knight Templar turnaround is the visual authority. Measurements below are approximate reconstruction targets in PCW bind-pose space: metres, `+X` right, `+Y` up, `+Z` forward, origin at the world origin. They are scaled to the Justiciar body of about 1.94 m. They are not exact physical measurements.
+
+| Landmark | Approximate target | Authored result |
+| --- | --- | --- |
+| Overall width at the chest | 0.44–0.45 m | 0.447 m |
+| Overall height | 0.42–0.44 m | 0.442 m, `y` 1.132–1.574 |
+| Chest projection at the centre ridge | 0.285–0.300 m | 0.299 m |
+| Upper chest contour | Broad chest below the gorget, around `y` 1.53 | Top near `y` 1.574, neck scoop, chest widening below the shoulders |
+| Shoulder and arm openings | Openings at the upper sides so the arms can pass | Upper-side openings; plate width narrows beside the shoulders |
+| Waist taper | Noticeable narrowing toward the waist, around `y` 1.24 | Waist half-width 0.177 m against chest half-width 0.224 m |
+| Lower hem contour | Hem around `y` 1.13–1.16 with a centre drop, overlapping the first fauld | Hem `y` 1.132 with a centre drop; overlaps `fauld_0` |
+| Centre ridge | Readable medial ridge from upper chest to hem | Gold ridge strip on the authored plate |
+| Plate edge and border | Defined plate edge with restrained gold trim | 0.010 m thickness, inner surface, gold rim |
+| Gorget relationship | Plate top sits below the gorget | Plate top `y` 1.574; gorget `y` 1.578–1.695 |
+| Fauld relationship | Hem overlaps the first fauld rather than stopping at the waist | Hem overlaps `fauld_0` at `y` 1.141–1.223 |
+
+Assumptions:
+
+- Front and side views of the turnaround are the measurable authorities. The back view hides the breastplate.
+- The figure is reconstructed in the existing Justiciar bind pose, not in the reference's more upright stance.
+- Chest projection is measured at the medial ridge, not at the emblem.
+- The emblem remains a separate attachment on `chest_front`.
+
+Hidden or uncertain areas:
+
+- Exact plate thickness and the inner surface
+- The rear side edge under the arms and mantle
+- The precise overlap under the gorget and pauldrons
+- Any rear fastening or strap construction
+
+The authored plate keeps those hidden areas simple: a closed inner surface, a modest side wrap that meets the existing backplate, and no invented straps.
+
+This milestone is now implemented. The default Justiciar loadout uses the authored breastplate. `make_solace_justiciar_procedural_spec` keeps the original generator. The imported plate binds rigidly to `chest` and remains compatible with the existing emblem attachment. Bind-pose exports stay in the bind pose.
+
+The authored plate has a closer front silhouette, stronger chest projection, clearer waist taper, readable medial ridge, and a shaped hem. Remaining differences include a still-faceted upper chest, simplified gold edge treatment from the front, a small remaining side opening under the arms, the stylised face, simplified limb plates, the A-pose bind stance, and the bind-pose mantle drape.
+
 ## 6. Testing strategy
 
 Keep the existing CTest suite as regression cover. Add tests beside each new capability.
@@ -574,6 +618,10 @@ For the assembled character:
 - `assets/generated/justiciar_armed.glb` — unhelmeted armed presentation hold clip
 - `assets/generated/justiciar_unhelmeted_armed.glb` — the same unhelmeted armed presentation
 - `assets/generated/justiciar_helmeted_armed.glb` — helmeted armed presentation hold clip
+- `assets/generated/justiciar_procedural.glb` — Justiciar loadout with the original procedural breastplate
+- `assets/generated/breastplate_procedural.glb` — procedural breastplate comparison asset
+- `assets/generated/breastplate_authored.glb` — authored breastplate comparison asset
+- `assets/authored/justiciar_breastplate.glb` — authored source asset used by the default Justiciar loadout
 
 The modular warrior assets should remain available and unchanged in role.
 
@@ -594,6 +642,6 @@ The modular warrior assets should remain available and unchanged in role.
 
 ## First implementation milestone
 
-The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3 through 9B.9 have since added the equipment generators, the layered plate kit, clothing underlayers, the asymmetric mantle, reusable hair and beard masses, the assembled Justiciar loadouts, a visual refinement pass, and a shape-refinement pass on the armour and equipment.
+The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3 through 9B.10 have since added the equipment generators, the layered plate kit, clothing underlayers, the asymmetric mantle, reusable hair and beard masses, the assembled Justiciar loadouts, a visual refinement pass, a shape-refinement pass on the armour and equipment, and a hybrid authored-breastplate proof.
 
-The next reconstruction step is further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and closer limb-plate articulation against the reference. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+The next reconstruction step is the next authored hero piece. The pauldrons are the strongest remaining assembled-silhouette mismatch beside the new breastplate. The helmet is the next strongest identity piece. Do not add AI interpretation or a workshop UI unless that later stage is requested.

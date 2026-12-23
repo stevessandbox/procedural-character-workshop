@@ -117,11 +117,14 @@ int main() {
     const pcw::CharacterSpec unhelmeted_spec = pcw::make_solace_justiciar_spec();
     expect_true(unhelmeted_spec.name == "solace_justiciar", "unhelmeted Justiciar spec is named");
     expect_true(unhelmeted_spec.underlayers.gambeson && unhelmeted_spec.underlayers.sleeves &&
-                    unhelmeted_spec.plate_armour.breastplate && unhelmeted_spec.plate_armour.pauldrons &&
-                    unhelmeted_spec.plate_armour.gauntlets && unhelmeted_spec.plate_armour.sabatons &&
-                    unhelmeted_spec.plate_armour.trim && unhelmeted_spec.mantle.enabled && unhelmeted_spec.hair.enabled &&
-                    unhelmeted_spec.beard.enabled,
-                "unhelmeted Justiciar spec enables underlayers, plate, mantle, hair, and beard");
+                    !unhelmeted_spec.plate_armour.breastplate && unhelmeted_spec.imported_assets.size() == 1 &&
+                    unhelmeted_spec.plate_armour.pauldrons && unhelmeted_spec.plate_armour.gauntlets &&
+                    unhelmeted_spec.plate_armour.sabatons && unhelmeted_spec.plate_armour.trim &&
+                    unhelmeted_spec.mantle.enabled && unhelmeted_spec.hair.enabled && unhelmeted_spec.beard.enabled,
+                "unhelmeted Justiciar spec enables underlayers, hybrid plate, mantle, hair, and beard");
+    const pcw::CharacterSpec procedural_spec = pcw::make_solace_justiciar_procedural_spec();
+    expect_true(procedural_spec.plate_armour.breastplate && procedural_spec.imported_assets.empty(),
+                "procedural Justiciar spec keeps the original breastplate generator");
     expect_true(!unhelmeted_spec.clothing.tunic && !unhelmeted_spec.clothing.gloves && !unhelmeted_spec.armour.chest,
                 "Justiciar spec does not use the primitive warrior clothing or armour path");
     expect_true(unhelmeted_spec.plate_armour.steel_material == "steel_blackened" &&

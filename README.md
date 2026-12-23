@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 9B.9 — Solace Justiciar armour and equipment shape refinement**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, a reusable layered plate armour kit, reusable clothing underlayers with an asymmetric mantle, reusable hair and beard generators, and assembled unhelmeted and helmeted Solace Justiciar loadouts with shaped armour and equipment. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 9B.10 — Reference-guided hybrid breastplate proof of concept**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, a reusable layered plate armour kit, reusable clothing underlayers with an asymmetric mantle, reusable hair and beard generators, assembled unhelmeted and helmeted Solace Justiciar loadouts, and a small GLB import path that can place an authored breastplate into that assembly. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 9B.9 — Solace Justiciar armour and equipment shape refinement**
+**Stage 9B.10 — Reference-guided hybrid breastplate proof of concept**
 
 Implemented now:
 
@@ -46,12 +46,14 @@ Implemented now:
 - A shared stylised head surface with readable brow, nose, cheeks, jaw, and eye-socket definition, used by the deformable head, hair, and beard
 - Inner-shoulder cloth yokes, modest plate and helmet fit refinements, and a dedicated armed presentation pose that leaves the bind pose unchanged
 - Shaped breastplate, limb plates, solid round shield, tapered one-handed sword, and a more practical enclosed helmet silhouette
+- A reusable GLB import path that loads authored meshes, preserves geometry, normals, and UVs, maps materials, and binds them rigidly through `CharacterSpec`
+- An authored Justiciar breastplate used by the default Justiciar loadout, with the original procedural breastplate generator kept for comparison
 - Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, hard-surface equipment, the plate armour kit, the mantle, head details, and the Justiciar
 
 ## Prerequisites
 
 - A C++17 compiler
-- A C compiler, used only to build the vendored cgltf writer
+- A C compiler, used to build the vendored cgltf reader and writer
 - CMake 3.20 or newer
 - A CMake-supported build tool (Ninja, Visual Studio / MSBuild, NMake, or Make)
 
@@ -64,7 +66,7 @@ This machine was verified with:
 
 CMake and the compiler may not be on the default `PATH`. On Windows, use a Visual Studio developer environment, or invoke the Build Tools copies of CMake and Ninja directly.
 
-No game engine or custom renderer is required. GLB export uses vendored [cgltf 1.15](https://github.com/jkuhlmann/cgltf) (MIT).
+No game engine or custom renderer is required. GLB export and the authored-mesh import path use vendored [cgltf 1.15](https://github.com/jkuhlmann/cgltf) (MIT).
 
 ## Build and run
 
@@ -284,15 +286,20 @@ build/pcw_generate_justiciar
 
 By default it writes:
 
-- `assets/generated/justiciar_unhelmeted.glb` — the unhelmeted Justiciar in bind pose, with hair, beard, underlayers, plate, mantle, sword, shield, and chest emblem
+- `assets/generated/justiciar_unhelmeted.glb` — the unhelmeted Justiciar in bind pose, with hair, beard, underlayers, the authored breastplate, remaining plate, mantle, sword, shield, and chest emblem
 - `assets/generated/justiciar_helmeted.glb` — the same underlying character with the enclosed helmet equipped and hair and beard omitted
 - `assets/generated/justiciar_unhelmeted_animated.glb` — the unhelmeted Justiciar with idle, walk, attack, and bend clips
 - `assets/generated/justiciar_helmeted_animated.glb` — the helmeted Justiciar with the same clips
 - `assets/generated/justiciar_unhelmeted_armed.glb` — the unhelmeted Justiciar in the armed presentation pose
 - `assets/generated/justiciar_armed.glb` — the same unhelmeted armed presentation, kept for continuity
 - `assets/generated/justiciar_helmeted_armed.glb` — the helmeted Justiciar in the same armed presentation pose
+- `assets/generated/justiciar_procedural.glb` — the same Justiciar loadout with the original procedural breastplate
+- `assets/generated/breastplate_procedural.glb` — the procedural breastplate and trim alone
+- `assets/generated/breastplate_authored.glb` — the authored breastplate and trim alone
 
 An optional output directory can be passed as the first argument. The Justiciar values live in the named specifications. Generic generators stay independent of character identity. The modular warrior assets remain separate. The helmet remains removable equipment. Bind-pose exports stay in the bind pose. Armed presentation files keep the skinned bind-pose mesh and play a hold clip named `armed`.
+
+The authored breastplate lives at `assets/authored/justiciar_breastplate.glb`. It is built in PCW bind-pose coordinates: metres, `+X` right, `+Y` up, `+Z` forward, origin at the world origin. Mesh names are `breastplate` and `breastplate_trim`. Material names match the workshop library: `steel_blackened` and `gold_worn`. `assets/authored/author_justiciar_breastplate.py` rebuilds that file in Blender. The default Justiciar specification references the authored file through `ImportedAssetRef`. `make_solace_justiciar_procedural_spec` keeps the original generator. Replacing the authored breastplate does not require a change to generic assembly code.
 
 ## Geometry conventions
 
@@ -339,6 +346,7 @@ procedural-character-workshop/
     generate_head.cpp
     generate_justiciar.cpp
   assets/
+    authored/
     generated/
   third_party/
     cgltf/

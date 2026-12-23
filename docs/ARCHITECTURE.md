@@ -36,11 +36,11 @@ src/humanoid/     parameterised humanoid layout, construction, and shared stylis
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
-src/character/    materials, binding, clothing, underlayers, mantle, hair, beard, armour, plate armour, attachments, equipment, helmet, shield, emblem, poses, assembly, Justiciar specifications, and grip solving
+src/character/    materials, binding, clothing, underlayers, mantle, hair, beard, armour, plate armour, attachments, equipment, helmet, shield, emblem, poses, assembly, authored-mesh import, Justiciar specifications, and grip solving
 src/ik/           two-bone IK, joint constraints, and humanoid chain definitions
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
-third_party/cgltf vendored glTF writer/reader used only by export and export tests
+third_party/cgltf vendored glTF writer/reader used by export, authored-mesh import, and related tests
 ```
 
 CMake targets:
@@ -55,7 +55,7 @@ CMake targets:
 | `pcw_animation` | Clips, interpolation, playback, blending, and humanoid demo clips; depends on `pcw_skeleton` |
 | `pcw_skinning` | Vertex-weight assignment and CPU linear blend skinning; depends on `pcw_skeleton` |
 | `pcw_ik` | Two-bone IK, joint constraints, and humanoid arm/leg chains; depends on `pcw_animation` |
-| `pcw_character` | Modular character construction, hand-pose application, grip definitions, and weapon-grip solving; depends on `pcw_skinning`, `pcw_animation`, and `pcw_ik` |
+| `pcw_character` | Modular character construction, authored-mesh import, hand-pose application, grip definitions, and weapon-grip solving; depends on `pcw_skinning`, `pcw_animation`, and `pcw_ik` |
 | `pcw_export` | Static, skinned, and animated GLB export; depends on `pcw_geometry`, `pcw_skeleton`, and `pcw_animation` |
 | `pcw` | Existing command-line application |
 | `pcw_generate_primitives` | Stage 1 demonstration |
@@ -68,7 +68,7 @@ CMake targets:
 | `pcw_generate_armour` | Stage 9B.4 plate kit and generic armoured humanoid demonstration |
 | `pcw_generate_mantle` | Stage 9B.5 underlayer, mantle, and generic mantled humanoid demonstration |
 | `pcw_generate_head` | Stage 9B.6 hair, beard, and unhelmeted or helmeted head-detail demonstration |
-| `pcw_generate_justiciar` | Stage 9B.9 unhelmeted, helmeted, and armed Solace Justiciar demonstration |
+| `pcw_generate_justiciar` | Stage 9B.10 unhelmeted, helmeted, armed, and comparative Solace Justiciar demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -84,6 +84,7 @@ CMake targets:
 | `pcw_mantle_tests` | Underlayer and mantle parameters, mesh validation, asymmetry, materials, clothing deformation, armour regression, and GLB export tests |
 | `pcw_head_tests` | Hair and beard parameters, mesh validation, proportions, materials, head-bone attachment, helmet compatibility, character regression, and GLB export tests |
 | `pcw_justiciar_tests` | Justiciar specification validity, unhelmeted and helmeted assembly, materials, attachments, head and shoulder checks, armed presentation, animation, IK, grip solving, warrior regression, and GLB export tests |
+| `pcw_import_tests` | Authored GLB loading, missing and invalid assets, geometry and normal preservation, coordinate and scale handling, material assignment, rigid chest binding, emblem seating, procedural breastplate regression, warrior regression, and GLB export tests |
 
 ## Geometry API
 
@@ -500,7 +501,7 @@ HumanoidParams / HandParams
         -> exportable SkinnedModel
 ```
 
-`assemble_character` is the assembly entry point. `CharacterSpec` holds body proportions, hand parameters, clothing flags, armour flags, materials, attachment points, equipment, and a requested hand pose. The assembled mesh stays in the skeleton bind pose. Hand poses are pose data applied later; they are not baked into the exported bind-pose vertices.
+`assemble_character` is the assembly entry point. `CharacterSpec` holds body proportions, hand parameters, clothing flags, armour flags, materials, attachment points, equipment, imported asset references, and a requested hand pose. The assembled mesh stays in the skeleton bind pose. Hand poses are pose data applied later; they are not baked into the exported bind-pose vertices.
 
 ### Hands and fingers
 
@@ -612,13 +613,25 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 `make_haired_humanoid_spec` starts from the default humanoid, enables boots, and adds default hair and beard. The exported files are `haired_humanoid.glb` and `haired_humanoid_animated.glb`. Hair-only, beard-only, and helmeted demonstrations write `hair_only_humanoid.glb`, `beard_only_humanoid.glb`, and `helmeted_humanoid.glb`.
 
+### Authored mesh import
+
+`load_glb_meshes` reads a GLB or glTF file through vendored cgltf and returns named triangle meshes. The loader keeps positions, normals, and UVs. glTF stores V with an upper-left origin, so import flips V back to the PCW lower-left convention. Node world transforms are applied. Missing normals are recomputed. Each imported mesh is validated before assembly.
+
+`resolve_workshop_asset` looks for a relative path in the current directory, the parent directory, and the configured source root. Missing, unreadable, or empty assets fail with `std::runtime_error`.
+
+`ImportedAssetRef` is the reusable assembly reference. It stores a path, a fallback material, a target bone, a rigid-binding flag, an optional translation, and a uniform scale. Assembly loads every referenced file, rejects mesh-name collisions, maps a GLB material name onto the workshop library when that name exists, and otherwise uses the fallback material. Imported meshes then bind rigidly to the requested bone, or use automatic body weights if rigid binding is turned off.
+
+This is a small import path for authored pieces. It is not a general asset framework. The original procedural generators remain available.
+
+Authored files for this proof use PCW bind-pose coordinates: metres, `+X` right, `+Y` up, `+Z` forward, origin at the world origin. The Justiciar breastplate is stored as `assets/authored/justiciar_breastplate.glb` with meshes `breastplate` and `breastplate_trim`.
+
 ### Solace Justiciar specifications
 
-`make_justiciar_body_params` defines a taller, broader athletic body. `make_solace_justiciar_spec` is a named loadout of the existing reusable systems: underlayers, the full plate kit with restrained gold trim, the mid-thigh mantle, short hair, a trimmed beard, the round shield on `left_forearm`, the refined one-handed sword on `right_hand`, and the chest emblem on `chest_front`. Justiciar proportions, materials, and attachment offsets live in this specification. Generic generators stay unchanged.
+`make_justiciar_body_params` defines a taller, broader athletic body. `make_solace_justiciar_spec` is a named loadout of the existing reusable systems: underlayers, the plate kit with restrained gold trim, the authored breastplate, the mid-thigh mantle, short hair, a trimmed beard, the round shield on `left_forearm`, the refined one-handed sword on `right_hand`, and the chest emblem on `chest_front`. The procedural breastplate flag is off in this default loadout so the imported plate can occupy the `breastplate` and `breastplate_trim` names. Justiciar proportions, materials, attachment offsets, and the authored asset path live in this specification. Generic generators stay unchanged.
 
-`make_solace_justiciar_helmeted_spec` copies that same underlying specification, omits hair and beard, and attaches the existing helmet as removable equipment. Both variants keep the sword, shield, mantle, and armour.
+`make_solace_justiciar_procedural_spec` keeps the same loadout with the original procedural breastplate generator. `make_solace_justiciar_helmeted_spec` copies the default hybrid specification, omits hair and beard, and attaches the existing helmet as removable equipment. Both variants keep the sword, shield, mantle, and armour.
 
-The exported files are `justiciar_unhelmeted.glb`, `justiciar_helmeted.glb`, `justiciar_unhelmeted_animated.glb`, and `justiciar_helmeted_animated.glb`. `make_solace_justiciar_armed_pose` copies the bind pose, seats the existing one-handed sword grip in a lowered ready hold, and lowers the left arm so the shield stays on the forearm. `justiciar_unhelmeted_armed.glb`, `justiciar_armed.glb`, and `justiciar_helmeted_armed.glb` keep the skinned bind-pose mesh and play a hold clip named `armed`. Bind-pose exports stay in the bind pose.
+The exported files are `justiciar_unhelmeted.glb`, `justiciar_helmeted.glb`, `justiciar_unhelmeted_animated.glb`, `justiciar_helmeted_animated.glb`, `justiciar_procedural.glb`, `breastplate_procedural.glb`, and `breastplate_authored.glb`. `make_solace_justiciar_armed_pose` copies the bind pose, seats the existing one-handed sword grip in a lowered ready hold, and lowers the left arm so the shield stays on the forearm. `justiciar_unhelmeted_armed.glb`, `justiciar_armed.glb`, and `justiciar_helmeted_armed.glb` keep the skinned bind-pose mesh and play a hold clip named `armed`. Bind-pose exports stay in the bind pose.
 
 ### Character construction limitations
 
@@ -631,7 +644,9 @@ The exported files are `justiciar_unhelmeted.glb`, `justiciar_helmeted.glb`, `ju
 - Rigid plates can open small gaps at extreme elbow or knee bends.
 - Hair and beard are readable mass shells fitted to the refined head surface. They are not strand cards, grooms, or facial anatomy.
 - The deformable head has modest stylised facial structure. It has no eyeballs, lips, wrinkles, or facial animation.
-- The assembled Justiciar uses the shaped armour and equipment generators. It is a refined loadout, not a finished production character.
+- The assembled Justiciar uses the shaped armour and equipment generators, plus one authored breastplate. It is a hybrid loadout, not a finished production character.
+- The authored breastplate is a lofted plate with thickness, a medial ridge, arm openings, and a shaped hem. It is closer to the reference silhouette than the procedural wrap, but it is not a fully sculpted historical cuirass.
+- Imported meshes are rigid bind-pose pieces. They do not add a general scene graph, animation import, or texture pipeline.
 - The mantle is a bind-pose drape. It follows existing bones and does not yet have dedicated mantle joints or cloth simulation.
 - Helmeted assembly omits hair and beard so those volumes do not occupy the same space as the enclosed helm.
 - Bind-pose sword placement follows the right-hand attachment. The armed presentation uses the existing grip and IK systems on a copied pose.
@@ -734,7 +749,7 @@ Animation clips and bind-pose data are not written.
 
 ## Not implemented (future plans)
 
-1. Further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and closer armour silhouette against the reference
+1. Further Justiciar likeness work: remaining facial readability, lower-armpit closure if a stable deformation path appears, and the next authored hero pieces such as the pauldrons or helmet
 2. **Stage 5 — AI artwork interpretation** in the original plan
 3. **Stage 6 — Workshop interface** in the original plan
 4. **Stage 7 — Expansion**

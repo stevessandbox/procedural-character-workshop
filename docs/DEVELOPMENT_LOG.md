@@ -1532,3 +1532,114 @@ A temporary three.js viewer opened the Stage 9B.9 assets:
 ### Next action
 
 Continue only when asked. The next reconstruction step is closer limb-plate articulation and remaining Justiciar likeness work: facial readability and lower-armpit closure if a stable deformation path appears. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.10 Reference-guided hybrid breastplate proof of concept
+
+Tested a hybrid construction path: one externally authored Justiciar breastplate imported into the existing PCW assembly. The original procedural breastplate generator remains available. Generic assembly does not hardcode the Justiciar asset. The bind pose is unchanged.
+
+### Pre-work review
+
+README, architecture notes, the development log, the reconstruction plan, the Stage 9B.9 audit findings, and the geometry, material, assembly, attachment, and GLB export code were reviewed before implementation.
+
+Git state at the start of this milestone:
+
+- Branch `master`, ahead of `origin/master` by 2 commits
+- `HEAD` `27654556715e9e4ff3d351ccbd5235649bd19870` — `2765455 Stage 9B.9 - Solace Justiciar Armour and Equipment Shape Refinement`
+- Working tree clean
+- Version identity 0.9.8 / Stage 9B.9 in CMake, application strings, tests, and documentation
+
+The earlier 0.9.8 implementation report described that work as uncommitted. That work was later committed as `ae027c2` and `2765455`. The audit's clean-tree report was the actual 0.9.8 baseline. No work was discarded.
+
+### Work completed
+
+- Recorded approximate breastplate landmarks from the Knight Templar front and side views, scaled to the Justiciar bind pose.
+- Authored one breastplate in Blender 4.5.10 LTS with `assets/authored/author_justiciar_breastplate.py`. The plate has chest volume, a medial ridge, waist taper, shaped upper and lower contours, arm openings, 0.010 m thickness, an inner surface, and gold trim. The source asset is `assets/authored/justiciar_breastplate.glb`.
+- Added a small GLB import path using vendored cgltf. `ImportedAssetRef` lets a character specification load, place, material-map, and rigidly bind authored meshes without a general asset framework.
+- Kept the procedural breastplate generator. The default Justiciar loadout uses the authored plate. `make_solace_justiciar_procedural_spec` keeps the original plate for comparison.
+- Reseated the chest emblem on the authored plate front.
+- Added import tests and comparative demonstration outputs.
+- Updated README, architecture notes, and the Justiciar reconstruction plan. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_primitives.exe assets\generated
+build\pcw_generate_humanoid.exe assets\generated
+build\pcw_animate_humanoid.exe assets\generated
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+build\pcw_generate_equipment.exe assets\generated
+build\pcw_generate_armour.exe assets\generated
+build\pcw_generate_mantle.exe assets\generated
+build\pcw_generate_head.exe assets\generated
+build\pcw_generate_justiciar.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.9
+Stage: Stage 9B.10 - Reference-guided hybrid breastplate proof of concept
+Imported an authored Justiciar breastplate into the existing character pipeline.
+```
+
+CTest:
+
+```text
+1/16 Test  #1: foundation .......................   Passed    0.20 sec
+2/16 Test  #2: geometry .........................   Passed    0.20 sec
+3/16 Test  #3: export ...........................   Passed    0.22 sec
+4/16 Test  #4: humanoid .........................   Passed    0.21 sec
+5/16 Test  #5: skeleton .........................   Passed    0.21 sec
+6/16 Test  #6: animation ........................   Passed    0.20 sec
+7/16 Test  #7: skinning .........................   Passed    0.21 sec
+8/16 Test  #8: character ........................   Passed    0.21 sec
+9/16 Test  #9: ik ...............................   Passed    0.21 sec
+10/16 Test #10: grips ............................   Passed    0.22 sec
+11/16 Test #11: equipment ........................   Passed    0.22 sec
+12/16 Test #12: armour ...........................   Passed    0.23 sec
+13/16 Test #13: mantle ...........................   Passed    0.24 sec
+14/16 Test #14: head .............................   Passed    0.24 sec
+15/16 Test #15: justiciar ........................   Passed    0.29 sec
+16/16 Test #16: import ...........................   Passed    0.26 sec
+100% tests passed, 0 tests failed out of 16
+```
+
+Generated samples include the unhelmeted, helmeted, animated, and armed Justiciar files, the procedural Justiciar comparison, standalone procedural and authored breastplates, and regenerated primitive, humanoid, warrior, IK, grip, equipment, plate-armour, mantle, and head-detail assets.
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for all 47 generated GLB files and for `assets/authored/justiciar_breastplate.glb`.
+
+Inspection of front, side, and three-quarter views:
+
+- The procedural breastplate still reads as a wrapped elliptical shell with a modest chest point and a rounded hem
+- The authored plate has a wider chest, a clearer waist taper, a shaped centre-drop hem, a continuous medial ridge, and stronger side projection
+- Measured authored bounds are width 0.447 m, height 0.442 m, chest-centre `z` 0.299 m, and waist-centre `z` 0.194 m. The procedural plate measured chest-centre `z` 0.257 m
+- The assembled hybrid Justiciar keeps the same body, remaining armour, mantle, weapons, and bind pose. The emblem sits on the authored plate with a 0.002 m gap
+- The authored plate remains a lofted station surface. The upper chest is still somewhat faceted, the gold rim is clearer from the side and rear than from the front, and a small side opening remains under the arms
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- The refined head is still a stylised mass. It has no eyes, lips, or facial animation.
+- A lower armpit strip can still show. Further closure was not forced, because it would risk torso intersection or weaker shoulder deformation.
+- Limb plates still read as simplified wraps. Pauldrons remain the strongest remaining assembled-silhouette mismatch beside the new breastplate.
+- The authored breastplate improves likeness, but it is not a fully sculpted historical cuirass.
+- Bind-pose stance remains the A-pose. The armed presentation is a separate copied pose.
+- Rigid plates can open small gaps at elbow or knee bends.
+- The mantle remains a bind-pose drape.
+- The import path handles static triangle meshes only. It does not import animation, skins, or textures.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is the next authored hero piece. Pauldrons are the strongest remaining assembled-silhouette mismatch; the helmet is the next strongest identity piece. Do not add AI interpretation or a workshop UI unless that later stage is requested.

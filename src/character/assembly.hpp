@@ -6,6 +6,7 @@
 #include "character/clothing.hpp"
 #include "character/equipment.hpp"
 #include "character/hair.hpp"
+#include "character/import_mesh.hpp"
 #include "character/mantle.hpp"
 #include "character/materials.hpp"
 #include "character/plate_armour.hpp"
@@ -34,6 +35,7 @@ struct CharacterSpec {
     MaterialLibrary materials;
     std::vector<AttachmentPoint> attachments;
     std::vector<EquipmentItem> equipment;
+    std::vector<ImportedAssetRef> imported_assets;
     HandPoseId hand_pose = HandPoseId::Relaxed;
     bool use_articulated_hands = true;
 };

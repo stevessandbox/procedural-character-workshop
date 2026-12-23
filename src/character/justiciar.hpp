@@ -12,7 +12,11 @@ HumanoidParams make_justiciar_body_params();
 
 // Unhelmeted Solace Justiciar: hair, beard, underlayers, plate, mantle, sword,
 // shield, and chest emblem. This is a named configuration of existing systems.
+// The default loadout uses the authored hybrid breastplate.
 CharacterSpec make_solace_justiciar_spec();
+
+// Same Justiciar loadout with the original procedural breastplate generator.
+CharacterSpec make_solace_justiciar_procedural_spec();
 
 // Same underlying body and loadout with the removable helmet equipped. Hair and
 // beard are omitted so they do not occupy the helmet volume.

@@ -22,12 +22,10 @@ AttachmentPoint* find_mutable_attachment(std::vector<AttachmentPoint>& points, c
     return nullptr;
 }
 
-void configure_justiciar_attachments(CharacterSpec& spec) {
+void configure_justiciar_attachments(CharacterSpec& spec, float breast_front) {
     spec.attachments = make_humanoid_attachment_points();
     const HumanoidLayout layout = layout_humanoid(spec.body);
     const float breast_center_y = layout.torso_center.y + spec.body.torso_length * 0.08f;
-    const float breast_front =
-        spec.body.chest_depth * 0.82f * spec.plate_armour.curvature + spec.plate_armour.clearance + 0.028f;
 
     if (AttachmentPoint* chest = find_mutable_attachment(spec.attachments, "chest_front")) {
         // Seat the emblem on the breastplate rather than the default chest-bone offset.
@@ -77,7 +75,7 @@ HumanoidParams make_justiciar_body_params() {
     return body;
 }
 
-CharacterSpec make_solace_justiciar_spec() {
+CharacterSpec make_solace_justiciar_procedural_spec() {
     CharacterSpec spec = make_default_character_spec();
     spec.name = "solace_justiciar";
     spec.body = make_justiciar_body_params();
@@ -128,7 +126,23 @@ CharacterSpec make_solace_justiciar_spec() {
     emblem.height = 0.130f;
     spec.equipment.push_back(make_emblem_item("chest_front", emblem));
 
-    configure_justiciar_attachments(spec);
+    const float breast_front =
+        spec.body.chest_depth * 0.82f * spec.plate_armour.curvature + spec.plate_armour.clearance + 0.028f;
+    configure_justiciar_attachments(spec, breast_front);
+    return spec;
+}
+
+CharacterSpec make_solace_justiciar_spec() {
+    CharacterSpec spec = make_solace_justiciar_procedural_spec();
+    spec.plate_armour.breastplate = false;
+    ImportedAssetRef breastplate;
+    breastplate.path = "assets/authored/justiciar_breastplate.glb";
+    breastplate.material = "steel_blackened";
+    breastplate.bone = "chest";
+    breastplate.rigid = true;
+    spec.imported_assets.push_back(breastplate);
+    // The authored plate projects farther than the procedural shell.
+    configure_justiciar_attachments(spec, 0.299f);
     return spec;
 }
 

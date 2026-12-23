@@ -4,6 +4,7 @@
 #include "character/binding.hpp"
 #include "character/hair.hpp"
 #include "character/helmet.hpp"
+#include "character/import_mesh.hpp"
 #include "character/mantle.hpp"
 #include "character/mesh_ops.hpp"
 #include "character/plate_armour.hpp"
@@ -280,6 +281,34 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
         }
         return false;
     };
+    struct ImportedBinding {
+        std::string name;
+        std::string bone;
+        bool rigid = true;
+    };
+    std::vector<ImportedBinding> imported_bindings;
+    for (const ImportedAssetRef& asset : spec.imported_assets) {
+        const std::vector<ImportedMesh> loaded = load_glb_meshes(asset.path);
+        for (const ImportedMesh& imported : loaded) {
+            if (mesh_name_taken(imported.mesh.name)) {
+                throw std::runtime_error("assembled character already contains mesh '" + imported.mesh.name + "'");
+            }
+            Mesh mesh = imported.mesh;
+            if (asset.uniform_scale != 1.0f) {
+                scale_mesh(mesh, {asset.uniform_scale, asset.uniform_scale, asset.uniform_scale});
+            }
+            if (length(asset.translation) > 0.0f) {
+                translate_mesh(mesh, asset.translation);
+            }
+            std::string material_name = asset.material;
+            if (!imported.material_name.empty() && materials.find(imported.material_name) >= 0) {
+                material_name = imported.material_name;
+            }
+            mesh.material_index = static_cast<std::uint32_t>(material_index(materials, material_name));
+            imported_bindings.push_back({mesh.name, asset.bone, asset.rigid});
+            model.meshes.push_back(std::move(mesh));
+        }
+    }
     auto place_equipment_mesh = [&](Mesh mesh, const std::string& name, const std::string& material,
                                     const AttachmentPoint& point) {
         if (mesh_name_taken(name)) {
@@ -349,6 +378,21 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
                 assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, plate->bone));
             } else {
                 assembled.skinned.skins.push_back(skin_mesh(mesh, assembled.skinned.skeleton, hand_weights));
+            }
+            continue;
+        }
+        const ImportedBinding* imported = nullptr;
+        for (const ImportedBinding& binding : imported_bindings) {
+            if (binding.name == mesh.name) {
+                imported = &binding;
+                break;
+            }
+        }
+        if (imported != nullptr) {
+            if (imported->rigid) {
+                assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, imported->bone));
+            } else {
+                assembled.skinned.skins.push_back(skin_mesh(mesh, assembled.skinned.skeleton, body_weights));
             }
             continue;
         }

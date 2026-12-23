@@ -3,7 +3,10 @@
 #include "character/assembly.hpp"
 #include "character/grip.hpp"
 #include "character/grips.hpp"
+#include "character/import_mesh.hpp"
 #include "character/justiciar.hpp"
+#include "character/materials.hpp"
+#include "character/plate_armour.hpp"
 #include "export/glb.hpp"
 #include "skinning/skinning.hpp"
 
@@ -92,6 +95,46 @@ int main(int argc, char** argv) {
     std::filesystem::create_directories(output_dir);
 
     try {
+        const pcw::AssembledCharacter procedural = pcw::assemble_character(pcw::make_solace_justiciar_procedural_spec());
+        if (!write_skinned(procedural, output_dir / "justiciar_procedural.glb")) {
+            return 1;
+        }
+
+        pcw::Model procedural_plate;
+        procedural_plate.name = "breastplate_procedural";
+        procedural_plate.materials = pcw::make_workshop_material_library().materials();
+        for (const pcw::Mesh& mesh : procedural.skinned.model.meshes) {
+            if (mesh.name == "breastplate" || mesh.name == "breastplate_trim") {
+                procedural_plate.meshes.push_back(mesh);
+            }
+        }
+        const pcw::ExportResult procedural_plate_export =
+            pcw::export_glb(procedural_plate, (output_dir / "breastplate_procedural.glb").string());
+        if (!procedural_plate_export.ok) {
+            std::cerr << "Procedural breastplate export failed: " << procedural_plate_export.error << '\n';
+            return 1;
+        }
+        std::cout << "Wrote " << (output_dir / "breastplate_procedural.glb").string() << '\n';
+
+        pcw::Model authored_plate;
+        authored_plate.name = "breastplate_authored";
+        authored_plate.materials = pcw::make_workshop_material_library().materials();
+        const pcw::MaterialLibrary authored_materials = pcw::make_workshop_material_library();
+        for (const pcw::ImportedMesh& imported : pcw::load_glb_meshes("assets/authored/justiciar_breastplate.glb")) {
+            pcw::Mesh mesh = imported.mesh;
+            const int material = authored_materials.find(
+                imported.material_name.empty() ? "steel_blackened" : imported.material_name);
+            mesh.material_index = static_cast<std::uint32_t>(material < 0 ? 0 : material);
+            authored_plate.meshes.push_back(std::move(mesh));
+        }
+        const pcw::ExportResult authored_plate_export =
+            pcw::export_glb(authored_plate, (output_dir / "breastplate_authored.glb").string());
+        if (!authored_plate_export.ok) {
+            std::cerr << "Authored breastplate export failed: " << authored_plate_export.error << '\n';
+            return 1;
+        }
+        std::cout << "Wrote " << (output_dir / "breastplate_authored.glb").string() << '\n';
+
         const pcw::AssembledCharacter unhelmeted = pcw::assemble_character(pcw::make_solace_justiciar_spec());
         if (!write_skinned(unhelmeted, output_dir / "justiciar_unhelmeted.glb")) {
             return 1;

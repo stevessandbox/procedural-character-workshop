@@ -7,15 +7,15 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.9.8";
+    return "0.9.9";
 }
 
 const char* current_stage() {
-    return "Stage 9B.9 - Solace Justiciar armour and equipment shape refinement";
+    return "Stage 9B.10 - Reference-guided hybrid breastplate proof of concept";
 }
 
 const char* current_stage_summary() {
-    return "Refined the Solace Justiciar armour, shield, helmet, and sword geometry.";
+    return "Imported an authored Justiciar breastplate into the existing character pipeline.";
 }
 
 }  // namespace pcw
