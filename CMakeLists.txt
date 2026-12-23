@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.9.1
+    VERSION 0.9.2
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -121,6 +121,10 @@ add_library(pcw_character
     src/character/armour.cpp
     src/character/attachments.cpp
     src/character/binding.cpp
+    src/character/hard_surface.cpp
+    src/character/helmet.cpp
+    src/character/shield.cpp
+    src/character/emblem.cpp
     src/character/equipment.cpp
     src/character/grips.cpp
     src/character/assembly.cpp
@@ -187,6 +191,11 @@ add_executable(pcw_demonstrate_grips
     examples/demonstrate_grips.cpp
 )
 target_link_libraries(pcw_demonstrate_grips PRIVATE pcw_character pcw_ik pcw_skinning pcw_export)
+
+add_executable(pcw_generate_equipment
+    examples/generate_equipment.cpp
+)
+target_link_libraries(pcw_generate_equipment PRIVATE pcw_character pcw_export)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -257,4 +266,11 @@ if(BUILD_TESTING)
     target_link_libraries(pcw_grip_tests PRIVATE pcw_character pcw_ik pcw_skinning pcw_export pcw_cgltf)
     target_include_directories(pcw_grip_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
     add_test(NAME grips COMMAND pcw_grip_tests)
+
+    add_executable(pcw_equipment_tests
+        tests/test_equipment.cpp
+    )
+    target_link_libraries(pcw_equipment_tests PRIVATE pcw_character pcw_export pcw_cgltf)
+    target_include_directories(pcw_equipment_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME equipment COMMAND pcw_equipment_tests)
 endif()

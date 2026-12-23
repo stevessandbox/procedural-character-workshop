@@ -164,17 +164,37 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
                                                             : make_humanoid_skeleton(spec.body);
 
     const std::vector<Mat4> globals = bind_globals(assembled.skinned.skeleton);
+    auto mesh_name_taken = [&](const std::string& name) {
+        for (const Mesh& mesh : model.meshes) {
+            if (mesh.name == name) {
+                return true;
+            }
+        }
+        return false;
+    };
+    auto place_equipment_mesh = [&](Mesh mesh, const std::string& name, const std::string& material,
+                                    const AttachmentPoint& point) {
+        if (mesh_name_taken(name)) {
+            throw std::runtime_error("assembled character already contains mesh '" + name + "'");
+        }
+        mesh.name = name;
+        mesh.material_index = static_cast<std::uint32_t>(material_index(materials, material));
+        transform_mesh(mesh, attachment_world_matrix(assembled.skinned.skeleton, globals, point));
+        model.meshes.push_back(std::move(mesh));
+    };
     for (const EquipmentItem& item : spec.equipment) {
         const AttachmentPoint* point = find_attachment(assembled.attachments, item.attachment);
         if (point == nullptr) {
             throw std::runtime_error("equipment '" + item.name + "' refers to missing attachment '" + item.attachment +
                                      "'");
         }
-        Mesh mesh = item.mesh;
-        mesh.name = item.name;
-        mesh.material_index = static_cast<std::uint32_t>(material_index(materials, item.material));
-        transform_mesh(mesh, attachment_world_matrix(assembled.skinned.skeleton, globals, *point));
-        model.meshes.push_back(std::move(mesh));
+        if (item.parts.empty()) {
+            place_equipment_mesh(item.mesh, item.name, item.material, *point);
+            continue;
+        }
+        for (const EquipmentPart& part : item.parts) {
+            place_equipment_mesh(part.mesh, part.name, part.material, *point);
+        }
     }
 
     const ValidationReport report = validate_model(model);
@@ -190,22 +210,22 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
     hand_weights.radius_scale = 0.70f;
 
     for (const Mesh& mesh : assembled.skinned.model.meshes) {
-        const bool equipment = [&]() {
-            for (const EquipmentItem& item : spec.equipment) {
+        const EquipmentItem* equipment = nullptr;
+        for (const EquipmentItem& item : spec.equipment) {
+            if (item.parts.empty()) {
                 if (item.name == mesh.name) {
-                    return true;
+                    equipment = &item;
+                }
+                continue;
+            }
+            for (const EquipmentPart& part : item.parts) {
+                if (part.name == mesh.name) {
+                    equipment = &item;
                 }
             }
-            return false;
-        }();
-        if (equipment) {
-            const EquipmentItem* item = nullptr;
-            for (const EquipmentItem& candidate : spec.equipment) {
-                if (candidate.name == mesh.name) {
-                    item = &candidate;
-                }
-            }
-            const AttachmentPoint* point = find_attachment(assembled.attachments, item->attachment);
+        }
+        if (equipment != nullptr) {
+            const AttachmentPoint* point = find_attachment(assembled.attachments, equipment->attachment);
             assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, point->bone));
             continue;
         }

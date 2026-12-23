@@ -6,7 +6,7 @@ The audit itself included no character implementation. Existing character functi
 
 ## Implementation status
 
-Milestone 9B.2 has since added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. The modular warrior still uses its original cloth and metal names. Helmet, shield, plate, mantle, hair, and beard generators remain later milestones.
+Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 has since added reusable helmet, shield, chest-emblem, and refined sword generators. The modular warrior still uses its original cloth and metal names. Layered plate, mantle, hair, and beard generators remain later milestones. The complete Justiciar has not been assembled.
 
 ## Authority and scope
 

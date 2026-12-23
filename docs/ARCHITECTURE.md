@@ -36,7 +36,7 @@ src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
-src/character/    materials, binding, clothing, armour, attachments, equipment, poses, assembly, and grip solving
+src/character/    materials, binding, clothing, armour, attachments, equipment, helmet, shield, emblem, poses, assembly, and grip solving
 src/ik/           two-bone IK, joint constraints, and humanoid chain definitions
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
@@ -64,6 +64,7 @@ CMake targets:
 | `pcw_generate_character` | Stage 6 modular warrior demonstration |
 | `pcw_demonstrate_ik` | Stage 7 IK and weapon-grip demonstration |
 | `pcw_demonstrate_grips` | Stage 8 weapon-contact and two-handed grip demonstration |
+| `pcw_generate_equipment` | Stage 9B.3 helmet, shield, emblem, sword, and warrior equipment demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -74,6 +75,7 @@ CMake targets:
 | `pcw_character_tests` | Hands, clothing, armour, attachments, materials, binding, assembly, and GLB export tests |
 | `pcw_ik_tests` | Two-bone IK, constraints, hand poses, weapon grip, animation composition, and GLB export tests |
 | `pcw_grip_tests` | Palm orientation, left and right grips, two-handed alignment, reach limits, animation maintenance, and GLB export tests |
+| `pcw_equipment_tests` | Helmet, shield, emblem, refined sword, rigid attachment, and GLB export tests |
 
 ## Geometry API
 
@@ -524,9 +526,21 @@ Garment geometry stays separate from the body. Each garment is skinned with the 
 
 Equipment meshes stay in attachment local space until assembly. The demonstration sword uses a grip centre at the origin and a blade along local `+Y`, matching the hand-bone axis. `make_sword_grip` stores that grip centre, axis, radius, and length. `make_sword_secondary_grip` stores a second handle reference toward the pommel for two-handed swords. After placement, equipment is rigidly skinned to the attachment bone.
 
+`EquipmentItem` can carry one mesh or a list of `EquipmentPart` meshes. Each part stores its own material name, so shield rim, helmet trim, and sword furniture do not depend on mesh-name tables. Assembly places every part with the same attachment transform and binds it rigidly to the attachment bone.
+
+### Hard-surface equipment
+
+`make_helmet_parts` builds an enclosed helm in `head` attachment space: rounded crown, visor plates with a narrow horizontal slit, optional structural ridges, and optional trim. `helmet_params_from_humanoid` sizes the helm from head proportions. The helmet remains removable equipment.
+
+`make_shield_parts` builds a slightly convex round face, raised boss, outer rim, and optional radial or concentric details. The shield is authored with its face along local `+Z` and is intended for `left_forearm`.
+
+`make_emblem_parts` builds a raised cross-like insignia with a circular centre. It attaches to `chest_front`. The motif is a visual fitting and is not locked lore.
+
+`make_refined_sword_parts` keeps the existing grip origin and axis, and splits the sword into blade, leather grip, gold guard, pommel, and grip fittings. `make_sword_item` still produces the modular warrior's single metal sword mesh, now with a pommel, fuller, and simple guard fittings.
+
 ### Materials
 
-`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. `make_workshop_material_library` adds `hair`, `cloth_dark`, `leather_dark`, `steel_blackened`, and `gold_worn`. Assembly assigns materials by mesh name rather than by clothing or armour category. The modular warrior still maps tunic and trousers to `cloth`, boots and belt to `leather`, and its simple armour to `metal`. Later reconstruction pieces can request the worn names. Missing material names fail assembly. GLB export already writes metallic-roughness factors. Textures remain a later capability.
+`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. `make_workshop_material_library` adds `hair`, `cloth_dark`, `leather_dark`, `steel_blackened`, `gold_worn`, and `steel_weathered`. Clothing and simple armour still receive materials by mesh name. Equipment parts assign materials explicitly. The modular warrior still maps tunic and trousers to `cloth`, boots and belt to `leather`, and its simple armour to `metal`. Missing material names fail assembly. GLB export already writes metallic-roughness factors. Textures remain a later capability.
 
 ### Binding
 
@@ -543,7 +557,8 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 - Clothing is inflated body geometry, not simulated cloth.
 - Armour is a small set of primitive or inflated shapes.
 - The assembled export stays in the bind pose. Named hand poses and IK are applied later to a copied pose.
-- Helmet, shield, layered plate, mantle, hair, and beard generators are not implemented yet.
+- Helmet, shield, emblem, and sword generators are simplified hard-surface constructions, not production-film armour.
+- Layered plate, mantle, hair, and beard generators are not implemented yet.
 - There is no facial anatomy, texture painting, or assembled Justiciar character.
 
 ## Inverse kinematics and weapon handling
@@ -642,7 +657,7 @@ Animation clips and bind-pose data are not written.
 
 ## Not implemented (future plans)
 
-1. Justiciar generators and assembled reconstruction, after the Stage 9B.2 materials, binding, and attachment path
+1. Layered plate, mantle, hair, beard, and assembled Justiciar reconstruction
 2. **Stage 5 — AI artwork interpretation** in the original plan
 3. **Stage 6 — Workshop interface** in the original plan
 4. **Stage 7 — Expansion**

@@ -7,16 +7,16 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.9.1";
+    return "0.9.2";
 }
 
 const char* current_stage() {
-    return "Stage 9B.2 - Materials, binding, and attachments";
+    return "Stage 9B.3 - Hard-surface equipment generators";
 }
 
 const char* current_stage_summary() {
-    return "Worn materials, per-mesh assignment, rigid plate binding, and forearm equipment attachments. "
-           "Justiciar generators have not started.";
+    return "Reusable helmet, shield, chest emblem, and refined sword generators. "
+           "The complete Justiciar has not been assembled.";
 }
 
 }  // namespace pcw

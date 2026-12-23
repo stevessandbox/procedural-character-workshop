@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 9B.2 — Materials, binding, and attachments**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, and the assembly path needed for later Justiciar reconstruction. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 9B.3 — Hard-surface equipment generators**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, and reusable helmet, shield, chest-emblem, and sword generators. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 9B.2 — Materials, binding, and attachments**
+**Stage 9B.3 — Hard-surface equipment generators**
 
 Implemented now:
 
@@ -37,7 +37,9 @@ Implemented now:
 - Two-handed grip solving that treats the weapon as the shared object held by both hands
 - Worn reconstruction materials, per-mesh material assignment, and rigid plate binding
 - Forearm and chest attachment points for later shield and emblem equipment
-- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, and two-handed grips
+- Reusable enclosed helmet, round shield, chest emblem, and refined sword generators
+- Multi-part equipment with explicit material assignments and rigid attachment binding
+- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, and hard-surface equipment
 
 ## Prerequisites
 
@@ -100,6 +102,7 @@ build/pcw_skinning_tests
 build/pcw_character_tests
 build/pcw_ik_tests
 build/pcw_grip_tests
+build/pcw_equipment_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -200,6 +203,22 @@ By default it writes:
 
 An optional output directory can be passed as the first argument. The demonstration uses the existing modular warrior. Grip definitions stay independent of character identity.
 
+## Generate hard-surface equipment
+
+```text
+build/pcw_generate_equipment
+```
+
+By default it writes:
+
+- `assets/generated/equipment_helmet.glb` — enclosed helmet with ridges and trim
+- `assets/generated/equipment_shield.glb` — round shield with rim, boss, and face details
+- `assets/generated/equipment_emblem.glb` — raised chest emblem
+- `assets/generated/equipment_sword.glb` — refined sword with separate blade, grip, guard, and pommel
+- `assets/generated/modular_warrior_equipment.glb` — the modular warrior with the helmet on `head` and the shield on `left_forearm`
+
+An optional output directory can be passed as the first argument. The generators stay independent of character identity. The complete Justiciar is not assembled in this stage.
+
 ## Geometry conventions
 
 - Right-handed coordinates: `+X` right, `+Y` up, `+Z` forward
@@ -239,6 +258,7 @@ procedural-character-workshop/
     generate_character.cpp
     demonstrate_ik.cpp
     demonstrate_grips.cpp
+    generate_equipment.cpp
   assets/
     generated/
   third_party/

@@ -12,6 +12,17 @@ struct SwordParams {
     float grip_length = 0.12f;
     float grip_radius = 0.014f;
     float guard_width = 0.12f;
+    float pommel_radius = 0.022f;
+    float fuller_width = 0.010f;
+    bool fuller = true;
+};
+
+struct SwordMaterialParams {
+    std::string blade = "steel_weathered";
+    std::string grip = "leather_dark";
+    std::string guard = "gold_worn";
+    std::string pommel = "gold_worn";
+    std::string fitting = "gold_worn";
 };
 
 // Grip centre and handle axis in equipment local space. A weapon can carry more
@@ -37,5 +48,12 @@ SwordParams make_two_handed_sword_params();
 GripReference make_sword_secondary_grip(const SwordParams& params = {});
 
 EquipmentItem make_sword_item(const std::string& attachment = "right_hand", const SwordParams& params = {});
+
+// Multi-part arming sword with explicit blade, grip, guard, and pommel materials.
+// Grip origin and axis stay the same as make_sword_grip.
+std::vector<EquipmentPart> make_refined_sword_parts(const SwordParams& params = {},
+                                                    const SwordMaterialParams& materials = {});
+EquipmentItem make_refined_sword_item(const std::string& attachment = "right_hand", const SwordParams& params = {},
+                                      const SwordMaterialParams& materials = {});
 
 }  // namespace pcw

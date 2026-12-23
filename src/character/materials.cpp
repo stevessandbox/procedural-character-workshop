@@ -57,6 +57,7 @@ MaterialLibrary make_workshop_material_library() {
     library.add(make_surface_material("leather_dark", {0.10f, 0.08f, 0.07f}, 0.04f, 0.62f));
     library.add(make_surface_material("steel_blackened", {0.12f, 0.12f, 0.13f}, 0.80f, 0.46f));
     library.add(make_surface_material("gold_worn", {0.62f, 0.48f, 0.22f}, 0.88f, 0.36f));
+    library.add(make_surface_material("steel_weathered", {0.38f, 0.39f, 0.41f}, 0.78f, 0.40f));
     return library;
 }
 

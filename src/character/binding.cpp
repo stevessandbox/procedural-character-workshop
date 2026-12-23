@@ -9,7 +9,8 @@ bool contains(const std::string& value, const char* token) {
 
 bool is_gold_mesh(const std::string& name) {
     return contains(name, "trim") || contains(name, "emblem") || contains(name, "clasp") || name == "sword_guard" ||
-           name == "sword_pommel" || name == "shield_rim" || name == "shield_boss" || name == "belt_buckle";
+           name == "sword_pommel" || name == "sword_fitting" || name == "shield_rim" || name == "shield_boss" ||
+           name == "belt_buckle";
 }
 
 bool is_plate_mesh(const std::string& name) {
@@ -17,11 +18,11 @@ bool is_plate_mesh(const std::string& name) {
            contains(name, "pauldron") || contains(name, "vambrace") || contains(name, "greave") ||
            contains(name, "rerebrace") || contains(name, "couter") || contains(name, "poleyn") ||
            contains(name, "cuisse") || contains(name, "sabaton") || contains(name, "fauld") || contains(name, "tasset") ||
-           name == "shield" || name == "chest_emblem";
+           name == "shield" || name == "shield_detail" || name == "helmet_ridge" || name == "chest_emblem";
 }
 
 std::string plate_bone_for_mesh(const std::string& name) {
-    if (name == "helmet") {
+    if (name == "helmet" || name == "helmet_ridge" || name == "helmet_trim") {
         return "head";
     }
     if (name == "gorget") {
@@ -42,7 +43,8 @@ std::string plate_bone_for_mesh(const std::string& name) {
     if (contains(name, "pauldron_right") || contains(name, "rerebrace_right")) {
         return "shoulder_right";
     }
-    if (contains(name, "couter_left") || contains(name, "vambrace_left") || name == "shield") {
+    if (contains(name, "couter_left") || contains(name, "vambrace_left") || name == "shield" || name == "shield_rim" ||
+        name == "shield_boss" || name == "shield_detail") {
         return "elbow_left";
     }
     if (contains(name, "couter_right") || contains(name, "vambrace_right")) {
@@ -82,6 +84,7 @@ std::string material_name_for_mesh(const std::string& mesh_name) {
         return "gold_worn";
     }
     if (mesh_name == "helmet" || mesh_name == "breastplate" || mesh_name == "gorget" || mesh_name == "shield" ||
+        mesh_name == "helmet_ridge" || mesh_name == "shield_detail" ||
         contains(mesh_name, "rerebrace") || contains(mesh_name, "couter") || contains(mesh_name, "poleyn") ||
         contains(mesh_name, "cuisse") || contains(mesh_name, "sabaton") || contains(mesh_name, "fauld") ||
         contains(mesh_name, "tasset") || contains(mesh_name, "gauntlet")) {

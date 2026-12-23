@@ -50,6 +50,20 @@ void translate_mesh(Mesh& mesh, Vec3 offset) {
     }
 }
 
+void scale_mesh(Mesh& mesh, Vec3 scale) {
+    for (Vertex& vertex : mesh.vertices) {
+        vertex.position = {vertex.position.x * scale.x, vertex.position.y * scale.y, vertex.position.z * scale.z};
+        vertex.normal = normalize({vertex.normal.x / scale.x, vertex.normal.y / scale.y, vertex.normal.z / scale.z});
+    }
+}
+
+void rotate_mesh(Mesh& mesh, Quat rotation) {
+    for (Vertex& vertex : mesh.vertices) {
+        vertex.position = quat_rotate(rotation, vertex.position);
+        vertex.normal = normalize(quat_rotate(rotation, vertex.normal));
+    }
+}
+
 Mesh make_oriented_cylinder_mesh(const std::string& name, Vec3 start, Vec3 end, float radius, int segments) {
     const Vec3 delta = end - start;
     const float height = length(delta);

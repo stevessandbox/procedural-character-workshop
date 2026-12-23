@@ -825,3 +825,99 @@ Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for those
 ### Next action
 
 Continue only when asked. The next reconstruction step is Milestone 9B.3: hard-surface equipment generators for the helmet, shield, sword furniture, and chest emblem. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.3 hard-surface equipment generators
+
+Added reusable helmet, shield, chest-emblem, and refined sword generators on the Stage 9B.2 material, binding, and attachment path. The complete Justiciar was not assembled.
+
+### Work completed
+
+- Added lathe, convex-disc, and ring helpers for hard-surface equipment.
+- Added an enclosed helmet generator with configurable dimensions, crown shape, visor slit, optional ridges, and optional trim.
+- Added a round shield generator with configurable diameter, depth, rim, boss, and optional face details.
+- Added a reusable chest emblem generator with configurable cross proportions and a circular centre.
+- Refined the sword with a fuller, guard fittings, grip rings, and a pommel, while keeping the existing grip origin and axis.
+- Extended `EquipmentItem` so multi-part pieces can carry explicit material names.
+- Added `steel_weathered` to the workshop material library.
+- Added equipment tests, a demonstration program, and documentation updates.
+
+### Architecture notes
+
+Helmet, shield, and emblem meshes stay in attachment local space. Assembly places every equipment part with the existing attachment transform and binds it rigidly to the attachment bone. The modular warrior still uses `make_sword_item` and the original cloth, leather, and metal names.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+build\pcw_generate_equipment.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.2
+Stage: Stage 9B.3 - Hard-surface equipment generators
+Reusable helmet, shield, chest emblem, and refined sword generators. The complete Justiciar has not been assembled.
+```
+
+CTest:
+
+```text
+1/11 Test  #1: foundation .......................   Passed    0.26 sec
+2/11 Test  #2: geometry .........................   Passed    0.31 sec
+3/11 Test  #3: export ...........................   Passed    0.27 sec
+4/11 Test  #4: humanoid .........................   Passed    0.24 sec
+5/11 Test  #5: skeleton .........................   Passed    0.25 sec
+6/11 Test  #6: animation ........................   Passed    0.27 sec
+7/11 Test  #7: skinning .........................   Passed    0.26 sec
+8/11 Test  #8: character ........................   Passed    0.26 sec
+9/11 Test  #9: ik ...............................   Passed    0.26 sec
+10/11 Test #10: grips ............................   Passed    0.26 sec
+11/11 Test #11: equipment ........................   Passed    0.29 sec
+100% tests passed, 0 tests failed out of 11
+```
+
+The equipment tests cover valid and invalid helmet, shield, and emblem parameters, mesh validation, shield dimensions and materials, rigid helmet/shield/emblem attachment, sword grip regression, and GLB export.
+
+Generated samples:
+
+- `equipment_helmet.glb`
+- `equipment_shield.glb`
+- `equipment_emblem.glb`
+- `equipment_sword.glb`
+- `modular_warrior_equipment.glb`
+- regenerated modular warrior, IK, and grip assets after the sword mesh refinement
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for those files.
+
+A temporary three.js viewer opened the Stage 9B.3 assets:
+
+- The helmet read as an enclosed helm with a rounded crown, visor slit, ridges, and gold trim
+- The shield showed a dark round face, gold rim, gold boss, and restrained face details
+- The emblem showed a raised gold cross with a circular centre
+- The refined sword showed a weathered blade, leather grip, gold guard, and gold pommel
+- The warrior demonstration placed the helmet on the head and the shield on the left forearm
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Helmet, shield, emblem, and sword geometry is simplified hard-surface construction.
+- Visible body armour is still the Stage 6 primitive set.
+- Layered plate, mantle, hair, and beard generators have not started.
+- The complete Justiciar has not been assembled.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is Milestone 9B.4: the layered plate armour kit. Do not add AI interpretation or a workshop UI unless that later stage is requested.
