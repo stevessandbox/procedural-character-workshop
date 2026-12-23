@@ -1,5 +1,6 @@
 #include "skeleton/humanoid_skeleton.hpp"
 
+#include "humanoid/hands.hpp"
 #include "humanoid/humanoid.hpp"
 
 #include <string>
@@ -131,6 +132,63 @@ Skeleton make_humanoid_skeleton(const HumanoidParams& params) {
     }
 
     compute_bind_pose(skeleton);
+    validate_skeleton(skeleton);
+    return skeleton;
+}
+
+const std::vector<std::string>& articulated_humanoid_bone_names() {
+    static const std::vector<std::string> names = []() {
+        std::vector<std::string> result;
+        for (const char* name : humanoid_bone_names()) {
+            result.emplace_back(name);
+        }
+        for (BodySide side : {BodySide::Left, BodySide::Right}) {
+            for (int finger = 0; finger < 5; ++finger) {
+                for (int joint = 1; joint <= 3; ++joint) {
+                    result.push_back(finger_bone_name(side, finger, joint));
+                }
+            }
+        }
+        return result;
+    }();
+    return names;
+}
+
+Skeleton make_articulated_humanoid_skeleton(const HumanoidParams& params) {
+    Skeleton skeleton = make_humanoid_skeleton(params);
+    const HandParams hands = hand_params_from_humanoid(params);
+
+    auto append_finger_bones = [&](BodySide side) {
+        const HandLayout layout = layout_hand(params, hands, side);
+        const char* hand_name = side == BodySide::Left ? "hand_left" : "hand_right";
+        for (int finger = 0; finger < 5; ++finger) {
+            std::string parent = hand_name;
+            for (int joint = 1; joint <= 3; ++joint) {
+                const std::string name = finger_bone_name(side, finger, joint);
+                const Vec3 position = layout.fingers[finger].joints[joint - 1];
+                const Vec3 next = layout.fingers[finger].joints[joint];
+                BonePlacement placement{name.c_str(), parent.c_str(), position, quat_from_y_axis(next - position)};
+
+                std::vector<Vec3> world_positions;
+                std::vector<Quat> world_rotations;
+                world_positions.reserve(skeleton.bones.size());
+                world_rotations.reserve(skeleton.bones.size());
+                for (const Bone& bone : skeleton.bones) {
+                    world_positions.push_back(bone_bind_position(bone));
+                    world_rotations.push_back(quat_from_basis(
+                        {bone.global_bind.m[0], bone.global_bind.m[1], bone.global_bind.m[2]},
+                        {bone.global_bind.m[4], bone.global_bind.m[5], bone.global_bind.m[6]},
+                        {bone.global_bind.m[8], bone.global_bind.m[9], bone.global_bind.m[10]}));
+                }
+                add_bone(skeleton, placement, world_positions, world_rotations);
+                compute_bind_pose(skeleton);
+                parent = name;
+            }
+        }
+    };
+
+    append_finger_bones(BodySide::Left);
+    append_finger_bones(BodySide::Right);
     validate_skeleton(skeleton);
     return skeleton;
 }

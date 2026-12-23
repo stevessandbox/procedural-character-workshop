@@ -9,11 +9,11 @@ The workshop is intended as a modular, engine-independent pipeline.
 | Component | Planned responsibility | Status |
 | --- | --- | --- |
 | Geometry core | Mesh construction and validation: vertices, faces, normals, UVs, primitives, custom shapes, and mesh operations. | Implemented, including Stage 2 humanoid parts |
-| Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Basic materials and UVs implemented |
-| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, rigid association, automatic weights, and linear blend skinning implemented. Constraints remain future work |
-| Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, and crossfade blending implemented. Inverse kinematics remains future work |
+| Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Reusable metallic-roughness materials and UVs implemented. Textures remain future work |
+| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, finger bones, rigid association, automatic weights, linear blend skinning, and attachment points implemented. Constraints remain future work |
+| Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, crossfade blending, and named hand poses implemented. Inverse kinematics remains future work |
 | AI artwork interpreter | Analyses sprites and references and produces structured character descriptions and parameter proposals. | Future |
-| Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static, skinned, and animated GLB export implemented |
+| Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static, skinned, animated, and assembled-character GLB export implemented |
 | Workshop interface and viewer | A later interface for importing references, editing parameters, previewing models, and managing exports. | Future |
 
 The intended long-term flow remains:
@@ -36,6 +36,7 @@ src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
+src/character/    materials, clothing, armour, attachments, equipment, poses, and assembly
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
 third_party/cgltf vendored glTF writer/reader used only by export and export tests
@@ -48,15 +49,17 @@ CMake targets:
 | `pcw_core` | Project identity strings used by the existing application and foundation tests |
 | `pcw_geometry` | Mesh types, primitive generators, and validation |
 | `pcw_cgltf` | Vendored cgltf implementation |
-| `pcw_humanoid` | Humanoid parameters, layout, and construction; depends on `pcw_geometry` |
+| `pcw_humanoid` | Humanoid parameters, layout, construction, and articulated hands; depends on `pcw_geometry` |
 | `pcw_skeleton` | Skeleton, bind pose, skin data, and humanoid hierarchy; depends on `pcw_humanoid` |
 | `pcw_animation` | Clips, interpolation, playback, blending, and humanoid demo clips; depends on `pcw_skeleton` |
 | `pcw_skinning` | Vertex-weight assignment and CPU linear blend skinning; depends on `pcw_skeleton` |
+| `pcw_character` | Modular character construction and assembly; depends on `pcw_skinning` and `pcw_animation` |
 | `pcw_export` | Static, skinned, and animated GLB export; depends on `pcw_geometry`, `pcw_skeleton`, and `pcw_animation` |
 | `pcw` | Existing command-line application |
 | `pcw_generate_primitives` | Stage 1 demonstration |
 | `pcw_generate_humanoid` | Stage 2 to Stage 5 demonstration |
 | `pcw_animate_humanoid` | Animation playback and export demonstration |
+| `pcw_generate_character` | Stage 6 modular warrior demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -64,10 +67,11 @@ CMake targets:
 | `pcw_skeleton_tests` | Skeleton, bind pose, association, and skinned export tests |
 | `pcw_animation_tests` | Interpolation, playback, blending, and animated export tests |
 | `pcw_skinning_tests` | Deformable geometry, weights, skinning, and animated export tests |
+| `pcw_character_tests` | Hands, clothing, armour, attachments, materials, assembly, and GLB export tests |
 
 ## Geometry API
 
-Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, `src/animation/`, `src/skinning/`, and `src/export/`.
+Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, `src/animation/`, `src/skinning/`, `src/character/`, and `src/export/`.
 
 ### Mesh representation
 
@@ -328,10 +332,17 @@ Each vertex stores up to four joint indices and weights, matching glTF `JOINTS_0
 
 Mesh vertices stay in bind-pose model space. glTF ignores the transform of a skinned mesh node, so those nodes are identity transforms in the scene. The bind pose is recovered from the joint hierarchy and inverse bind matrices.
 
+### Articulated hands
+
+`make_humanoid_skeleton` remains the original 22-bone hierarchy so earlier tests and the Stage 5 deformable path stay valid.
+
+`make_articulated_humanoid_skeleton` appends 30 finger bones after those 22 bones. Finger names are `{thumb|index|middle|ring|pinky}_0{1|2|3}_{left|right}`. Each finger chain is parented to `hand_left` or `hand_right`. Joint positions come from the same `layout_hand` used to build the hand mesh. Parents still appear before children.
+
 ### Skeleton limitations
 
 - The rigid mannequin still binds each part to one bone.
 - The skeleton follows the current straight-elbow, straight-knee A-pose.
+- Finger bones are optional. Clips that do not mention them leave the bind-pose finger transforms unchanged.
 
 ## Animation
 
@@ -408,11 +419,11 @@ Static `export_glb` and unanimated `export_skinned_glb` remain available.
 | Part | Construction |
 | --- | --- |
 | Head | Scaled UV sphere |
-| Neck | Multi-ring tube |
-| Torso | Elliptical multi-ring tube with extra rings at the chest and shoulders |
-| Pelvis | Elliptical multi-ring tube |
+| Neck | Multi-ring tube that tapers from the torso toward the head |
+| Torso | Elliptical multi-ring tube with extra rings at the waist, chest, and shoulders |
+| Pelvis | Elliptical multi-ring tube that meets the waist |
 | Arms | One continuous tube per side through shoulder, elbow, and wrist, with extra rings at the joints |
-| Hands | Oriented boxes that overlap the wrist |
+| Hands | Oriented boxes that overlap the wrist on the Stage 5 path; modular assembly replaces them with articulated hands |
 | Legs | One continuous tube per side through hip, knee, and ankle, with extra rings at the joints |
 | Feet | Boxes that overlap the ankle |
 
@@ -459,15 +470,79 @@ CPU cost is linear in the vertex count. Weight assignment is `O(vertices * segme
 - Hands, feet, and the head remain separate meshes that overlap the neighbouring limb.
 - There are no corrective shapes, dual-quaternion blends, or muscle simulation.
 
+## Modular character construction
+
+`pcw_character` assembles a complete character from independent modules. It does not encode a named character, faction, or workshop interface.
+
+```text
+HumanoidParams / HandParams
+        -> deformable body + articulated hands
+        -> clothing, armour, equipment
+        -> materials and attachment points
+        -> articulated skeleton + skin weights
+        -> exportable SkinnedModel
+```
+
+`assemble_character` is the assembly entry point. `CharacterSpec` holds body proportions, hand parameters, clothing flags, armour flags, materials, attachment points, equipment, and a requested hand pose. The assembled mesh stays in the skeleton bind pose. Hand poses are pose data applied later; they are not baked into the exported bind-pose vertices.
+
+### Hands and fingers
+
+`layout_hand` builds a mirrored left/right layout from body proportions and `HandParams`: width, palm length, finger length, palm thickness, and finger thickness. `make_hand_mesh` builds one combined mesh per hand: an oriented palm box plus three cylindrical segments for the thumb and each finger.
+
+Reusable hand poses are `open`, `relaxed`, `fist`, and `grip`. `apply_hand_pose` curls finger bones around local `+X`. Missing finger bones are ignored, so the 22-bone skeleton remains usable. Inverse kinematics is not implemented.
+
+Finger geometry can deform with the existing skinning system. Hands and gloves use a tighter weight window than the body because the default radius is large relative to finger thickness.
+
+### Clothing
+
+`make_clothing` generates separate garment meshes from body proportions:
+
+| Garment | Construction |
+| --- | --- |
+| Tunic | Inflated torso |
+| Trousers | Inflated pelvis and legs |
+| Boots | Foot box plus a lower-leg cylinder |
+| Gloves | Inflated articulated hand meshes |
+| Belt | Waist cylinder scaled to waist depth |
+
+Garment geometry stays separate from the body. Each garment is skinned with the same automatic weights as the body, so it follows skeletal deformation. There is no cloth simulation. Gloves and other close-fitting pieces use the tighter hand weight options.
+
+### Armour
+
+`make_armour` builds optional independent pieces: helmet, chest plate, pauldrons, vambraces, and greaves. Dimensions come from body proportions plus simple thickness and scale parameters. Pieces are attached by being generated in body space and skinned to the same skeleton. No faction or character identity is hardcoded.
+
+### Attachment points and equipment
+
+`make_humanoid_attachment_points` defines `right_hand`, `left_hand`, `back`, `belt`, and `head`. Each point stores a bone name and a local transform. The world matrix is `bone_global * local_offset`.
+
+Equipment meshes stay in attachment local space until assembly. The demonstration sword uses a grip centre at the origin and a blade along local `+Y`, matching the hand-bone axis. After placement, equipment is rigidly skinned to the attachment bone. Weapon interaction and IK are not implemented.
+
+### Materials
+
+`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. Assembly assigns those materials to body, garment, armour, and equipment meshes. GLB export already writes metallic-roughness factors. Textures remain a later capability.
+
+### Demonstration warrior
+
+`make_modular_warrior_spec` is a generic loadout: deformable body, articulated hands, tunic, trousers, boots, gloves, belt, chest and shoulder armour, grip-pose data, and a sword on `right_hand`. The exported file is `modular_warrior.glb`.
+
+### Character construction limitations
+
+- Hands, clothing, armour, and equipment remain separate meshes rather than one welded character.
+- Finger segments are simple cylinders and can show gaps at the joints.
+- Clothing is inflated body geometry, not simulated cloth.
+- Armour is a small set of primitive or inflated shapes.
+- The assembled export stays in the bind pose. Named hand poses are available as data and are not yet driven by IK or weapon constraints.
+- There is no facial anatomy, texture painting, or character-specific reconstruction.
+
 ## Not implemented (future plans)
 
 1. Remaining articulated-movement work: limb-length constraints and inverse kinematics
-2. **Stage 4 — Character construction** in the original plan, including the Justiciar reconstruction
-3. **Stage 5 — AI artwork interpretation**
-4. **Stage 6 — Workshop interface**
+2. Justiciar reconstruction and other character-specific visual identity work from the original plan
+3. **Stage 5 — AI artwork interpretation** in the original plan
+4. **Stage 6 — Workshop interface** in the original plan
 5. **Stage 7 — Expansion**
 
-Later work also includes textures, morph targets, and multi-format export.
+Later work also includes textures, morph targets, cloth simulation, and multi-format export.
 
 ## Scope boundaries
 

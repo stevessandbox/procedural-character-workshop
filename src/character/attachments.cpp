@@ -1,0 +1,64 @@
+#include "character/attachments.hpp"
+
+#include <stdexcept>
+
+namespace pcw {
+
+std::vector<AttachmentPoint> make_humanoid_attachment_points() {
+    std::vector<AttachmentPoint> points;
+
+    AttachmentPoint right_hand;
+    right_hand.name = "right_hand";
+    right_hand.bone = "hand_right";
+    right_hand.local.translation = {0.0f, 0.02f, 0.0f};
+    points.push_back(right_hand);
+
+    AttachmentPoint left_hand;
+    left_hand.name = "left_hand";
+    left_hand.bone = "hand_left";
+    left_hand.local.translation = {0.0f, 0.02f, 0.0f};
+    points.push_back(left_hand);
+
+    AttachmentPoint back;
+    back.name = "back";
+    back.bone = "chest";
+    back.local.translation = {0.0f, 0.04f, -0.12f};
+    points.push_back(back);
+
+    AttachmentPoint belt;
+    belt.name = "belt";
+    belt.bone = "pelvis";
+    belt.local.translation = {0.12f, 0.02f, 0.08f};
+    points.push_back(belt);
+
+    AttachmentPoint head;
+    head.name = "head";
+    head.bone = "head";
+    head.local.translation = {0.0f, 0.08f, 0.0f};
+    points.push_back(head);
+
+    return points;
+}
+
+Mat4 attachment_world_matrix(const Skeleton& skeleton, const std::vector<Mat4>& globals,
+                             const AttachmentPoint& point) {
+    const int bone = find_bone(skeleton, point.bone);
+    if (bone < 0) {
+        throw SkeletonError("attachment '" + point.name + "' refers to missing bone '" + point.bone + "'");
+    }
+    if (globals.size() != skeleton.bones.size()) {
+        throw SkeletonError("attachment evaluation requires one global matrix per bone");
+    }
+    return mat4_multiply(globals[static_cast<std::size_t>(bone)], mat4_from_trs(point.local));
+}
+
+const AttachmentPoint* find_attachment(const std::vector<AttachmentPoint>& points, const std::string& name) {
+    for (const AttachmentPoint& point : points) {
+        if (point.name == name) {
+            return &point;
+        }
+    }
+    return nullptr;
+}
+
+}  // namespace pcw

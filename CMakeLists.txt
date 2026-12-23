@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.6.0
+    VERSION 0.7.0
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -55,6 +55,7 @@ add_library(pcw_humanoid
     src/humanoid/params.cpp
     src/humanoid/humanoid.cpp
     src/humanoid/deformable.cpp
+    src/humanoid/hands.cpp
 )
 target_include_directories(pcw_humanoid
     PUBLIC
@@ -100,6 +101,24 @@ target_link_libraries(pcw_skinning PUBLIC pcw_skeleton)
 target_compile_features(pcw_skinning PUBLIC cxx_std_17)
 pcw_set_warnings(pcw_skinning)
 
+add_library(pcw_character
+    src/character/materials.cpp
+    src/character/mesh_ops.cpp
+    src/character/poses.cpp
+    src/character/clothing.cpp
+    src/character/armour.cpp
+    src/character/attachments.cpp
+    src/character/equipment.cpp
+    src/character/assembly.cpp
+)
+target_include_directories(pcw_character
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(pcw_character PUBLIC pcw_skinning pcw_animation)
+target_compile_features(pcw_character PUBLIC cxx_std_17)
+pcw_set_warnings(pcw_character)
+
 add_library(pcw_export
     src/export/glb.cpp
     src/export/skinned_glb.cpp
@@ -138,6 +157,11 @@ add_executable(pcw_animate_humanoid
     examples/animate_humanoid.cpp
 )
 target_link_libraries(pcw_animate_humanoid PRIVATE pcw_skeleton pcw_animation pcw_skinning pcw_export)
+
+add_executable(pcw_generate_character
+    examples/generate_character.cpp
+)
+target_link_libraries(pcw_generate_character PRIVATE pcw_character pcw_export)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -187,4 +211,11 @@ if(BUILD_TESTING)
     target_link_libraries(pcw_skinning_tests PRIVATE pcw_skinning pcw_animation pcw_export pcw_cgltf)
     target_include_directories(pcw_skinning_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
     add_test(NAME skinning COMMAND pcw_skinning_tests)
+
+    add_executable(pcw_character_tests
+        tests/test_character.cpp
+    )
+    target_link_libraries(pcw_character_tests PRIVATE pcw_character pcw_export pcw_cgltf)
+    target_include_directories(pcw_character_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME character COMMAND pcw_character_tests)
 endif()

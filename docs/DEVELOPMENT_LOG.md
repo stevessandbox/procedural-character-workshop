@@ -456,3 +456,85 @@ A temporary three.js viewer opened the deformable assets:
 ### Next action
 
 Continue only when asked. The next useful articulated-movement step is constraints or inverse kinematics. Do not add clothing, AI interpretation, or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 6 modular character construction
+
+Added a reusable modular character construction system on top of the deformable humanoid. The Justiciar was not built as a hardcoded special case. Inverse kinematics, cloth simulation, physics, advanced facial anatomy, AI interpretation, and the workshop interface were not started.
+
+### Work completed
+
+- Inspected the Stage 5 deformable humanoid, 22-bone skeleton, skinning path, and GLB export.
+- Refined the deformable neck, torso, and pelvis silhouettes while keeping the existing `HumanoidParams` and named body regions.
+- Added a parameterised hand generator with a palm, thumb, four fingers, and three segments per finger.
+- Kept `make_humanoid_skeleton()` as the original 22-bone hierarchy and added `make_articulated_humanoid_skeleton()` with 30 finger bones.
+- Added reusable clothing, armour, attachment points, equipment, materials, and hand-pose definitions.
+- Added `pcw_character` assembly that combines those modules into an exportable skinned character.
+- Added a generic modular warrior demonstration, character tests, and documentation updates. The original project plan documents were left unchanged.
+
+### Body, hands, and skeleton
+
+The deformable neck now tapers toward the head. The torso has extra waist, chest, and shoulder rings. The pelvis meets the waist with an additional ring. The Stage 5 path still uses box hands so earlier tests remain valid. Modular assembly replaces those boxes with articulated hands.
+
+Finger bones are named `{thumb|index|middle|ring|pinky}_0{1|2|3}_{left|right}` and are parented to the matching hand. Left and right hands share one layout with mirrored placement. Hand poses `open`, `relaxed`, `fist`, and `grip` curl finger bones as data. The assembled export stays in the bind pose.
+
+### Clothing, armour, attachments, and materials
+
+Tunic, trousers, boots, gloves, and a belt are generated from body proportions as separate meshes. They follow deformation through the same automatic skin weights as the body. Helmet, chest plate, pauldrons, vambraces, and greaves are optional independent pieces. Attachment points cover the right hand, left hand, back, belt, and head, with local offsets. Materials store base colour, metallic, and roughness, and are assigned per component.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw_generate_primitives.exe assets\generated
+build\pcw_generate_humanoid.exe assets\generated
+build\pcw_animate_humanoid.exe assets\generated
+build\pcw_generate_character.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+CTest:
+
+```text
+1/8 Test #1: foundation .......................   Passed    0.23 sec
+2/8 Test #2: geometry .........................   Passed    0.24 sec
+3/8 Test #3: export ...........................   Passed    0.25 sec
+4/8 Test #4: humanoid .........................   Passed    0.23 sec
+5/8 Test #5: skeleton .........................   Passed    0.23 sec
+6/8 Test #6: animation ........................   Passed    0.23 sec
+7/8 Test #7: skinning .........................   Passed    0.27 sec
+8/8 Test #8: character ........................   Passed    0.23 sec
+100% tests passed, 0 tests failed out of 8
+```
+
+The character tests cover hand generation, finger geometry, the 52-bone hierarchy, hand poses, clothing, armour, attachment transforms, materials, assembly, fingertip weights, and GLB read-back.
+
+Generated sample:
+
+- `modular_warrior.glb` — 23 parts, 52 bones, deformable body, articulated hands, tunic, trousers, boots, gloves, belt, chest and shoulder armour, and a right-hand sword
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for `modular_warrior.glb` and for the regenerated earlier GLB files.
+
+A temporary three.js viewer opened the assembled warrior:
+
+- Front view: tunic, trousers, boots, belt, chest armour, pauldrons, gloves, articulated hands, and a sword on the right hand
+- Hand close-ups: palm, thumb, and four fingers with visible segments; the sword grip sits at the right-hand attachment
+- The refined deformable body still shows a tapered neck, narrower waist, and fuller chest and shoulders
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Finger segments are simple cylinders and can show gaps at the joints.
+- Clothing is inflated body geometry rather than simulated cloth.
+- Armour is a small set of primitive or inflated shapes.
+- The assembled export stays in the bind pose. Named hand poses are data only; IK is not implemented.
+- Inverse kinematics, cloth simulation, AI interpretation, and the workshop interface have not started.
+
+### Next action
+
+Continue only when asked. The next useful construction step is tighter garment and armour fitting, or later IK for weapon grips. Do not add AI interpretation or a workshop UI unless that later stage is requested.

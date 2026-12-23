@@ -1,0 +1,231 @@
+#include "character/assembly.hpp"
+
+#include "character/mesh_ops.hpp"
+#include "geometry/validate.hpp"
+#include "humanoid/deformable.hpp"
+#include "skeleton/humanoid_skeleton.hpp"
+#include "skinning/skinning.hpp"
+
+#include <stdexcept>
+#include <utility>
+
+namespace pcw {
+namespace {
+
+void replace_mesh(Model& model, const std::string& name, Mesh mesh) {
+    for (Mesh& existing : model.meshes) {
+        if (existing.name == name) {
+            mesh.material_index = existing.material_index;
+            existing = std::move(mesh);
+            return;
+        }
+    }
+    model.meshes.push_back(std::move(mesh));
+}
+
+int material_index(const MaterialLibrary& library, const std::string& name) {
+    const int index = library.find(name);
+    if (index < 0) {
+        throw std::runtime_error("missing material '" + name + "'");
+    }
+    return index;
+}
+
+void assign_material(Model& model, const std::string& mesh_name, int index) {
+    for (Mesh& mesh : model.meshes) {
+        if (mesh.name == mesh_name) {
+            mesh.material_index = static_cast<std::uint32_t>(index);
+            return;
+        }
+    }
+}
+
+MeshSkin skin_mesh(const Mesh& mesh, const Skeleton& skeleton, const SkinWeightOptions& options) {
+    MeshSkin skin;
+    skin.mesh_name = mesh.name;
+    skin.vertices = assign_skin_weights(mesh, skeleton, options);
+    skin.bone_index = 0;
+    float best = -1.0f;
+    std::vector<float> scores(skeleton.bones.size(), 0.0f);
+    for (const SkinInfluence& influence : skin.vertices) {
+        for (int i = 0; i < 4; ++i) {
+            if (influence.weights[i] > 0.0f) {
+                scores[influence.joints[i]] += influence.weights[i];
+            }
+        }
+    }
+    for (std::size_t i = 0; i < scores.size(); ++i) {
+        if (scores[i] > best) {
+            best = scores[i];
+            skin.bone_index = static_cast<int>(i);
+        }
+    }
+    return skin;
+}
+
+MeshSkin rigid_skin(const Mesh& mesh, const Skeleton& skeleton, const std::string& bone_name) {
+    const int bone = find_bone(skeleton, bone_name);
+    if (bone < 0) {
+        throw SkeletonError("equipment bone '" + bone_name + "' is missing");
+    }
+    MeshSkin skin;
+    skin.mesh_name = mesh.name;
+    skin.bone_index = bone;
+    skin.vertices.assign(mesh.vertices.size(), SkinInfluence{});
+    for (SkinInfluence& influence : skin.vertices) {
+        influence.joints[0] = static_cast<std::uint16_t>(bone);
+        influence.weights[0] = 1.0f;
+        influence.weights[1] = influence.weights[2] = influence.weights[3] = 0.0f;
+    }
+    return skin;
+}
+
+std::vector<Mat4> bind_globals(const Skeleton& skeleton) {
+    std::vector<Mat4> globals;
+    globals.reserve(skeleton.bones.size());
+    for (const Bone& bone : skeleton.bones) {
+        globals.push_back(bone.global_bind);
+    }
+    return globals;
+}
+
+}  // namespace
+
+CharacterSpec make_default_character_spec() {
+    CharacterSpec spec;
+    spec.hands = hand_params_from_humanoid(spec.body);
+    spec.materials = make_default_material_library();
+    spec.attachments = make_humanoid_attachment_points();
+    spec.clothing.tunic = false;
+    spec.clothing.trousers = false;
+    spec.clothing.boots = false;
+    spec.clothing.gloves = false;
+    spec.clothing.belt = false;
+    return spec;
+}
+
+CharacterSpec make_modular_warrior_spec() {
+    CharacterSpec spec = make_default_character_spec();
+    spec.name = "modular_warrior";
+    spec.clothing.tunic = true;
+    spec.clothing.trousers = true;
+    spec.clothing.boots = true;
+    spec.clothing.gloves = true;
+    spec.clothing.belt = true;
+    spec.armour.shoulders = true;
+    spec.armour.chest = true;
+    spec.hand_pose = HandPoseId::Grip;
+    spec.equipment.push_back(make_sword_item("right_hand"));
+    return spec;
+}
+
+AssembledCharacter assemble_character(const CharacterSpec& spec) {
+    validate_humanoid_params(spec.body);
+    validate_hand_params(spec.hands);
+
+    AssembledCharacter assembled;
+    assembled.spec = spec;
+    assembled.attachments = spec.attachments.empty() ? make_humanoid_attachment_points() : spec.attachments;
+
+    MaterialLibrary materials = spec.materials.materials().empty() ? make_default_material_library() : spec.materials;
+
+    Model model = make_deformable_humanoid(spec.body);
+    model.name = spec.name;
+    model.materials = materials.materials();
+
+    const int skin = material_index(materials, "skin");
+    for (Mesh& mesh : model.meshes) {
+        mesh.material_index = static_cast<std::uint32_t>(skin);
+    }
+
+    if (spec.use_articulated_hands) {
+        replace_mesh(model, "hand_left",
+                     make_hand_mesh(layout_hand(spec.body, spec.hands, BodySide::Left), spec.hands, "hand_left"));
+        replace_mesh(model, "hand_right",
+                     make_hand_mesh(layout_hand(spec.body, spec.hands, BodySide::Right), spec.hands, "hand_right"));
+        assign_material(model, "hand_left", skin);
+        assign_material(model, "hand_right", skin);
+    }
+
+    const int cloth = material_index(materials, "cloth");
+    const int leather = material_index(materials, "leather");
+    const int metal = material_index(materials, "metal");
+
+    Model garments = make_clothing(spec.body, spec.hands, spec.clothing);
+    for (Mesh& mesh : garments.meshes) {
+        if (mesh.name.find("boot") != std::string::npos || mesh.name == "belt" ||
+            mesh.name.find("glove") != std::string::npos) {
+            mesh.material_index = static_cast<std::uint32_t>(leather);
+        } else {
+            mesh.material_index = static_cast<std::uint32_t>(cloth);
+        }
+        model.meshes.push_back(std::move(mesh));
+    }
+
+    Model armour = make_armour(spec.body, spec.armour);
+    for (Mesh& mesh : armour.meshes) {
+        mesh.material_index = static_cast<std::uint32_t>(metal);
+        model.meshes.push_back(std::move(mesh));
+    }
+
+    assembled.skinned.skeleton = spec.use_articulated_hands ? make_articulated_humanoid_skeleton(spec.body)
+                                                            : make_humanoid_skeleton(spec.body);
+
+    const std::vector<Mat4> globals = bind_globals(assembled.skinned.skeleton);
+    for (const EquipmentItem& item : spec.equipment) {
+        const AttachmentPoint* point = find_attachment(assembled.attachments, item.attachment);
+        if (point == nullptr) {
+            throw std::runtime_error("equipment '" + item.name + "' refers to missing attachment '" + item.attachment +
+                                     "'");
+        }
+        Mesh mesh = item.mesh;
+        mesh.name = item.name;
+        mesh.material_index = static_cast<std::uint32_t>(material_index(materials, item.material));
+        transform_mesh(mesh, attachment_world_matrix(assembled.skinned.skeleton, globals, *point));
+        model.meshes.push_back(std::move(mesh));
+    }
+
+    const ValidationReport report = validate_model(model);
+    if (!report.ok()) {
+        throw std::runtime_error("assembled character failed mesh validation: " + report.summary());
+    }
+
+    assembled.skinned.model = std::move(model);
+
+    SkinWeightOptions body_weights;
+    SkinWeightOptions hand_weights;
+    hand_weights.minimum_radius = 0.012f;
+    hand_weights.radius_scale = 0.70f;
+
+    for (const Mesh& mesh : assembled.skinned.model.meshes) {
+        const bool equipment = [&]() {
+            for (const EquipmentItem& item : spec.equipment) {
+                if (item.name == mesh.name) {
+                    return true;
+                }
+            }
+            return false;
+        }();
+        if (equipment) {
+            const EquipmentItem* item = nullptr;
+            for (const EquipmentItem& candidate : spec.equipment) {
+                if (candidate.name == mesh.name) {
+                    item = &candidate;
+                }
+            }
+            const AttachmentPoint* point = find_attachment(assembled.attachments, item->attachment);
+            assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, point->bone));
+            continue;
+        }
+        const bool hand_like = mesh.name.find("hand") != std::string::npos || mesh.name.find("glove") != std::string::npos;
+        assembled.skinned.skins.push_back(
+            skin_mesh(mesh, assembled.skinned.skeleton, hand_like ? hand_weights : body_weights));
+    }
+
+    // Hand poses remain data. The assembled mesh stays in the skeleton bind pose
+    // so export and later playback do not double-apply finger rotations.
+    validate_skinned_model(assembled.skinned);
+    return assembled;
+}
+
+}  // namespace pcw

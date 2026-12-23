@@ -7,16 +7,16 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.6.0";
+    return "0.7.0";
 }
 
 const char* current_stage() {
-    return "Stage 5 - Smooth skin deformation";
+    return "Stage 6 - Modular character construction";
 }
 
 const char* current_stage_summary() {
-    return "Connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, "
-           "and skinned animation export. Inverse kinematics and later stages have not started.";
+    return "Modular body, hands, clothing, armour, attachment points, materials, and assembled character export. "
+           "Inverse kinematics and later stages have not started.";
 }
 
 }  // namespace pcw

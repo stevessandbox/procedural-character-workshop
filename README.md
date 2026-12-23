@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 5 — Smooth skin deformation**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, and CPU linear blend skinning. Inverse kinematics, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 6 — Modular character construction**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, and a modular assembly path for hands, clothing, armour, equipment, and materials. Inverse kinematics, cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
-See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, and export design.
+See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, and export design.
 
 ## Current development stage
 
-**Stage 5 — Smooth skin deformation**
+**Stage 6 — Modular character construction**
 
 Implemented now:
 
@@ -26,7 +26,11 @@ Implemented now:
 - Skinned GLB export that keeps the earlier static mesh export path
 - Named animation clips, interpolation, playback, and crossfade blending
 - Demonstration idle, walk, attack, and bend clips with animated GLB export
-- Demonstration programs for primitives, the humanoid, and animation playback
+- Parameterised hands with a palm, thumb, four fingers, and finger joints
+- An articulated 52-bone humanoid skeleton that keeps the original 22-bone hierarchy
+- Reusable clothing, armour, attachment points, equipment, and metallic-roughness materials
+- Modular character assembly that exports a complete skinned GLB
+- Demonstration programs for primitives, the humanoid, animation playback, and a modular warrior
 
 ## Prerequisites
 
@@ -86,6 +90,7 @@ build/pcw_humanoid_tests
 build/pcw_skeleton_tests
 build/pcw_animation_tests
 build/pcw_skinning_tests
+build/pcw_character_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -145,6 +150,18 @@ build/pcw_animate_humanoid
 
 This writes `assets/generated/humanoid_animated.glb` and `assets/generated/humanoid_deformable_animated.glb`. It prints sampled bone positions for idle, walk, attack, looping, crossfade, and bind-pose restoration, then reports a deformed arm sample from the bend clip.
 
+## Assemble and export a modular character
+
+The character demonstration uses the reusable construction modules. It does not hardcode a named character.
+
+```text
+build/pcw_generate_character
+```
+
+By default it writes `assets/generated/modular_warrior.glb`: a deformable humanoid with articulated hands, tunic, trousers, boots, gloves, belt, chest and shoulder armour, and a sword placed on the right-hand attachment point.
+
+An optional output directory can be passed as the first argument. Clothing, armour, and equipment remain separate meshes. Garments and armour receive the same automatic skin weights as the body. Equipment is placed by attachment transforms and bound rigidly to the attachment bone.
+
 ## Geometry conventions
 
 - Right-handed coordinates: `+X` right, `+Y` up, `+Z` forward
@@ -172,12 +189,14 @@ procedural-character-workshop/
     skeleton/
     animation/
     skinning/
+    character/
     export/
   tests/
   examples/
     generate_primitives.cpp
     generate_humanoid.cpp
     animate_humanoid.cpp
+    generate_character.cpp
   assets/
     generated/
   third_party/
@@ -188,6 +207,6 @@ procedural-character-workshop/
 
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) — vision, principles, architecture, and seven-stage roadmap
 - [docs/PROJECT_PLAN.docx](docs/PROJECT_PLAN.docx) — original plan document
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, skinning, and export architecture, plus future plans
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, skinning, character construction, and export architecture, plus future plans
 - [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) — milestone notes, build results, and outstanding issues
 - [third_party/README.md](third_party/README.md) — vendored dependency notes
