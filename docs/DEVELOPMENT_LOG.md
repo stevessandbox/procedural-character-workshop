@@ -1016,3 +1016,194 @@ A temporary three.js viewer opened the Stage 9B.4 assets:
 ### Next action
 
 Continue only when asked. The next reconstruction step is Milestone 9B.5: mantle, underlayers, hair, and beard. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.5 mantle and clothing underlayers
+
+Added reusable clothing underlayers and an asymmetric mantle. The modular warrior clothing and armour paths remain unchanged. Hair, beard, and the complete Justiciar have not been assembled.
+
+### Work completed
+
+- Added `UnderlayerParams` and `make_underlayers` for a padded gambeson, collar, upper-arm and forearm sleeves, waist and thigh hose, and a leather under-belt.
+- Added `MantleParams` and `make_mantle` for a thick asymmetric mantle with configurable attachment side, length, width, thickness, drape, clearance, opening, trim, clasps, and materials.
+- Kept underlayers and mantle cloth skinned to the existing skeleton. Clasps bind rigidly to the shoulder bones.
+- Added `make_mantled_humanoid_spec` and `make_mantled_unarmoured_spec`. The mantled armoured demonstration raises plate clearance so the kit sits over the underlayers.
+- Added `pcw_generate_mantle` and `pcw_mantle_tests`.
+- Updated README, architecture notes, and the Justiciar reconstruction plan. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+build\pcw_generate_equipment.exe assets\generated
+build\pcw_generate_armour.exe assets\generated
+build\pcw_generate_mantle.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.4
+Stage: Stage 9B.5 - Mantle and clothing underlayers
+Reusable clothing underlayers and an asymmetric mantle. The complete Justiciar has not been assembled.
+```
+
+CTest:
+
+```text
+1/13 Test  #1: foundation .......................   Passed    0.21 sec
+2/13 Test  #2: geometry .........................   Passed    0.30 sec
+3/13 Test  #3: export ...........................   Passed    0.22 sec
+4/13 Test  #4: humanoid .........................   Passed    0.22 sec
+5/13 Test  #5: skeleton .........................   Passed    0.21 sec
+6/13 Test  #6: animation ........................   Passed    0.23 sec
+7/13 Test  #7: skinning .........................   Passed    0.23 sec
+8/13 Test  #8: character ........................   Passed    0.26 sec
+9/13 Test  #9: ik ...............................   Passed    0.23 sec
+10/13 Test #10: grips ............................   Passed    0.26 sec
+11/13 Test #11: equipment ........................   Passed    0.25 sec
+12/13 Test #12: armour ...........................   Passed    0.25 sec
+13/13 Test #13: mantle ...........................   Passed    0.26 sec
+100% tests passed, 0 tests failed out of 13
+```
+
+The mantle tests cover parameter validation, mesh validity, mantle dimensions and attachment, left/right asymmetry, independent material assignment, clothing deformation, modular warrior and plate-armour regression, and GLB export.
+
+Generated samples:
+
+- `mantle_underlayer_kit.glb`
+- `mantled_humanoid.glb`
+- `mantled_unarmoured.glb`
+- `mantled_humanoid_animated.glb`
+- regenerated modular warrior, IK, grip, equipment, and plate-armour assets
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for the mantle kit, mantled humanoid, unarmoured mantled humanoid, animated mantled humanoid, plate kit, armoured humanoid, animated armoured humanoid, modular warrior, equipment warrior, and helmet files.
+
+A temporary three.js viewer opened the Stage 9B.5 assets:
+
+- The gambeson, collar, sleeves, hose, and belt read as fitted underlayers rather than inflated body copies
+- The mantle covered the back and shoulders, left the chest and outer pauldrons readable, and fell to mid-thigh
+- Front, side, and rear views showed a deliberate drape, gold edging, and a longer hem on the attachment side
+- The unarmoured demonstration kept the same mantle and underlayer silhouette without plate
+- The walk clip kept the mantle and gambeson with the animated body
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Underlayer sleeves still leave a small gap at the inner shoulder.
+- The mantle is a bind-pose drape with automatic skin weights. It has no dedicated mantle bones or cloth simulation.
+- Hair and beard generators have not started.
+- The complete Justiciar has not been assembled.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is hair and beard masses, then Justiciar assembly. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.6 hair, beard and head construction
+
+Added reusable hair and beard generators for unhelmeted head construction. The modular warrior, plate, mantle, and primitive clothing paths remain unchanged. The complete Justiciar has not been assembled.
+
+### Work completed
+
+- Added `HairParams` and `make_hair` for a short skull-following hair shell with a defined hairline, fuller sides and nape, and configurable length, volume, shape, hairline, and material.
+- Added `BeardParams` and `make_beard` for a full trimmed beard with cheek, jaw, and chin coverage plus a moustache band. Configurable values include length, width, fullness, shape, and material.
+- Added a separate `beard` material and kept `hair` as its own material so colour can vary independently.
+- Bound hair and beard rigidly to the existing `head` bone. The helmet remains separate removable equipment.
+- Added `make_haired_humanoid_spec`, `make_hair_only_humanoid_spec`, `make_beard_only_humanoid_spec`, and `make_helmeted_humanoid_spec`.
+- Added `pcw_generate_head` and `pcw_head_tests`.
+- Updated README, architecture notes, and the Justiciar reconstruction plan. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+build\pcw_generate_equipment.exe assets\generated
+build\pcw_generate_armour.exe assets\generated
+build\pcw_generate_mantle.exe assets\generated
+build\pcw_generate_head.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.5
+Stage: Stage 9B.6 - Hair, beard and head construction
+Reusable hair and beard generators for unhelmeted head construction. The complete Justiciar has not been assembled.
+```
+
+CTest:
+
+```text
+1/14 Test  #1: foundation .......................   Passed    0.23 sec
+2/14 Test  #2: geometry .........................   Passed    0.21 sec
+3/14 Test  #3: export ...........................   Passed    0.23 sec
+4/14 Test  #4: humanoid .........................   Passed    0.35 sec
+5/14 Test  #5: skeleton .........................   Passed    0.32 sec
+6/14 Test  #6: animation ........................   Passed    0.30 sec
+7/14 Test  #7: skinning .........................   Passed    0.27 sec
+8/14 Test  #8: character ........................   Passed    0.23 sec
+9/14 Test  #9: ik ...............................   Passed    0.24 sec
+10/14 Test #10: grips ............................   Passed    0.24 sec
+11/14 Test #11: equipment ........................   Passed    0.27 sec
+12/14 Test #12: armour ...........................   Passed    0.30 sec
+13/14 Test #13: mantle ...........................   Passed    0.29 sec
+14/14 Test #14: head .............................   Passed    0.24 sec
+100% tests passed, 0 tests failed out of 14
+```
+
+The head tests cover parameter validation, mesh validity, hair and beard proportions, independent material assignment, rigid head-bone binding, hair-only and beard-only assembly, helmet compatibility without rebuilding the head mesh, modular warrior and mantle regression, walk follow, and GLB export.
+
+Generated samples:
+
+- `head_detail_kit.glb`
+- `haired_humanoid.glb`
+- `hair_only_humanoid.glb`
+- `beard_only_humanoid.glb`
+- `helmeted_humanoid.glb`
+- `haired_humanoid_animated.glb`
+- regenerated modular warrior, IK, grip, equipment, plate-armour, and mantle assets
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for the head-detail kit, haired humanoid, hair-only humanoid, beard-only humanoid, helmeted humanoid, animated haired humanoid, mantle kit, mantled humanoid, unarmoured mantled humanoid, animated mantled humanoid, plate kit, armoured humanoid, animated armoured humanoid, modular warrior, equipment warrior, and helmet files.
+
+A temporary three.js viewer opened the Stage 9B.6 assets:
+
+- Short hair followed the skull, kept a visible forehead, and covered the sides and nape
+- The beard sat on the lower face and jaw, stayed trimmed at the chin, and met the hair at the sides
+- Hair-only and beard-only demonstrations isolated each piece
+- Front, side, and rear views kept the unhelmeted head readable at full-body distance
+- The helmeted demonstration used the same head mesh with the existing helmet and omitted hair and beard
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Hair and beard are mass shells fitted to the spherical head. They are not strand cards or a groom.
+- The moustache is a separate shell overlapping the beard, but it reads mainly as the upper edge of the beard mass on the featureless head.
+- Helmeted assembly omits hair and beard so those volumes do not occupy the same space as the enclosed helm.
+- The complete Justiciar has not been assembled.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is Justiciar assembly and demonstration. Do not add AI interpretation or a workshop UI unless that later stage is requested.

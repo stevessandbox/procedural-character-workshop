@@ -181,7 +181,8 @@ int main() {
     expect_true(library.get(library.find("metal")).metallic > 0.7f, "metal material stores a metallic factor");
     const pcw::MaterialLibrary workshop = pcw::make_workshop_material_library();
     expect_true(workshop.find("steel_blackened") >= 0 && workshop.find("gold_worn") >= 0 &&
-                    workshop.find("cloth_dark") >= 0 && workshop.find("leather_dark") >= 0 && workshop.find("hair") >= 0,
+                    workshop.find("cloth_dark") >= 0 && workshop.find("leather_dark") >= 0 && workshop.find("hair") >= 0 &&
+                    workshop.find("beard") >= 0,
                 "workshop material library contains the worn reconstruction materials");
     expect_true(workshop.get(workshop.find("steel_blackened")).metallic > 0.7f &&
                     workshop.get(workshop.find("gold_worn")).metallic > 0.8f,

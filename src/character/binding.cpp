@@ -85,11 +85,19 @@ std::string plate_bone_for_mesh(const std::string& name) {
 }  // namespace
 
 std::string material_name_for_mesh(const std::string& mesh_name) {
-    if (mesh_name == "hair" || mesh_name == "beard") {
+    if (mesh_name == "hair") {
         return "hair";
     }
-    if (mesh_name == "mantle" || mesh_name == "undertunic") {
+    if (mesh_name == "beard") {
+        return "beard";
+    }
+    if (mesh_name == "mantle" || mesh_name == "undertunic" || mesh_name == "gambeson" || mesh_name == "collar" ||
+        mesh_name == "hose_waist" || mesh_name.find("sleeve_") != std::string::npos ||
+        mesh_name.find("hose_") != std::string::npos) {
         return "cloth_dark";
+    }
+    if (mesh_name == "under_belt") {
+        return "leather_dark";
     }
     if (is_gold_mesh(mesh_name)) {
         return "gold_worn";
@@ -118,9 +126,15 @@ MeshBindTarget bind_target_for_mesh(const std::string& mesh_name) {
     MeshBindTarget target;
     if (mesh_name.find("gauntlet") != std::string::npos || mesh_name.find("glove") != std::string::npos ||
         mesh_name.find("hand") != std::string::npos || mesh_name == "mantle" || mesh_name == "undertunic" ||
+        mesh_name == "gambeson" || mesh_name == "collar" || mesh_name == "hose_waist" || mesh_name == "under_belt" ||
+        mesh_name.find("sleeve_") != std::string::npos || mesh_name.find("hose_") != std::string::npos ||
         mesh_name == "tunic" || mesh_name == "trousers" || mesh_name == "belt" || mesh_name.find("boot") != std::string::npos ||
         mesh_name == "hair" || mesh_name == "beard") {
         if (mesh_name.find("gauntlet_cuff") == std::string::npos) {
+            if (mesh_name == "hair" || mesh_name == "beard") {
+                target.mode = MeshBindMode::RigidToBone;
+                target.bone = "head";
+            }
             return target;
         }
     }

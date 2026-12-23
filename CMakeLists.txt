@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.9.3
+    VERSION 0.9.5
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -118,6 +118,10 @@ add_library(pcw_character
     src/character/mesh_ops.cpp
     src/character/poses.cpp
     src/character/clothing.cpp
+    src/character/underlayers.cpp
+    src/character/mantle.cpp
+    src/character/hair.cpp
+    src/character/beard.cpp
     src/character/armour.cpp
     src/character/plate_armour.cpp
     src/character/attachments.cpp
@@ -203,6 +207,16 @@ add_executable(pcw_generate_armour
 )
 target_link_libraries(pcw_generate_armour PRIVATE pcw_character pcw_animation pcw_ik pcw_skinning pcw_export)
 
+add_executable(pcw_generate_mantle
+    examples/generate_mantle.cpp
+)
+target_link_libraries(pcw_generate_mantle PRIVATE pcw_character pcw_animation pcw_skinning pcw_export)
+
+add_executable(pcw_generate_head
+    examples/generate_head.cpp
+)
+target_link_libraries(pcw_generate_head PRIVATE pcw_character pcw_animation pcw_skinning pcw_export)
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(pcw_tests
@@ -286,4 +300,18 @@ if(BUILD_TESTING)
     target_link_libraries(pcw_armour_tests PRIVATE pcw_character pcw_ik pcw_skinning pcw_export pcw_cgltf)
     target_include_directories(pcw_armour_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
     add_test(NAME armour COMMAND pcw_armour_tests)
+
+    add_executable(pcw_mantle_tests
+        tests/test_mantle.cpp
+    )
+    target_link_libraries(pcw_mantle_tests PRIVATE pcw_character pcw_skinning pcw_export pcw_cgltf)
+    target_include_directories(pcw_mantle_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME mantle COMMAND pcw_mantle_tests)
+
+    add_executable(pcw_head_tests
+        tests/test_head.cpp
+    )
+    target_link_libraries(pcw_head_tests PRIVATE pcw_character pcw_skinning pcw_export pcw_cgltf)
+    target_include_directories(pcw_head_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME head COMMAND pcw_head_tests)
 endif()

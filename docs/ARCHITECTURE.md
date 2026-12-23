@@ -36,7 +36,7 @@ src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
-src/character/    materials, binding, clothing, armour, plate armour, attachments, equipment, helmet, shield, emblem, poses, assembly, and grip solving
+src/character/    materials, binding, clothing, underlayers, mantle, hair, beard, armour, plate armour, attachments, equipment, helmet, shield, emblem, poses, assembly, and grip solving
 src/ik/           two-bone IK, joint constraints, and humanoid chain definitions
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
@@ -66,6 +66,8 @@ CMake targets:
 | `pcw_demonstrate_grips` | Stage 8 weapon-contact and two-handed grip demonstration |
 | `pcw_generate_equipment` | Stage 9B.3 helmet, shield, emblem, sword, and warrior equipment demonstration |
 | `pcw_generate_armour` | Stage 9B.4 plate kit and generic armoured humanoid demonstration |
+| `pcw_generate_mantle` | Stage 9B.5 underlayer, mantle, and generic mantled humanoid demonstration |
+| `pcw_generate_head` | Stage 9B.6 hair, beard, and unhelmeted or helmeted head-detail demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -78,6 +80,8 @@ CMake targets:
 | `pcw_grip_tests` | Palm orientation, left and right grips, two-handed alignment, reach limits, animation maintenance, and GLB export tests |
 | `pcw_equipment_tests` | Helmet, shield, emblem, refined sword, rigid attachment, and GLB export tests |
 | `pcw_armour_tests` | Plate armour parameters, mesh validation, left/right configuration, rigid binding, joint overlap, animation follow, and GLB export tests |
+| `pcw_mantle_tests` | Underlayer and mantle parameters, mesh validation, asymmetry, materials, clothing deformation, armour regression, and GLB export tests |
+| `pcw_head_tests` | Hair and beard parameters, mesh validation, proportions, materials, head-bone attachment, helmet compatibility, character regression, and GLB export tests |
 
 ## Geometry API
 
@@ -516,7 +520,37 @@ Finger geometry can deform with the existing skinning system. Hands and gloves u
 | Gloves | Inflated articulated hand meshes |
 | Belt | Waist cylinder scaled to waist depth |
 
-Garment geometry stays separate from the body. Each garment is skinned with the same automatic weights as the body, so it follows skeletal deformation. There is no cloth simulation. Gloves and other close-fitting pieces use the tighter hand weight options.
+Garment geometry stays separate from the body. Each garment is skinned with the same automatic weights as the body, so it follows skeletal deformation. There is no cloth simulation. Gloves and other close-fitting pieces use the tighter hand weight options. The modular warrior still uses this primitive clothing path.
+
+### Clothing underlayers
+
+`make_underlayers` builds fitted garments for use beneath plate. Flags default off, so existing loadouts stay unchanged. `make_full_underlayer_params` enables the complete set.
+
+The underlayers contain:
+
+- A padded gambeson made from overlapping front and back elliptical shells plus a short skirt
+- A wrapped neck collar
+- Upper-arm and forearm sleeves
+- Waist hose and upper-leg hose
+- A leather under-belt
+
+These pieces follow body proportions with configurable padding, clearance, and independent cloth and belt materials. They are skinned with automatic body weights. They are shaped garment shells rather than inflated copies of the body meshes.
+
+### Mantle
+
+`make_mantle` builds a reusable asymmetric mantle from `MantleParams`. The default demonstration uses dark cloth, a mid-thigh hem, a front opening, gold hem and edge trim, and shoulder clasps. Configurable values include attachment side, length, width, thickness, drape bias, clearance, opening, and materials.
+
+The cloth is a thick draped wrap with inner and outer surfaces. The front opening is shifted by the attachment side, and the hem drops farther on that side. Shoulder coverage stays inside the outer pauldron silhouette. The cloth and trim stay skinned so later mantle bones or articulated folds can be added without rebuilding the generator. Clasps bind rigidly to the shoulder bones. There is no cloth simulation.
+
+`make_mantled_humanoid_spec` demonstrates underlayers, the plate kit, and the mantle. `make_mantled_unarmoured_spec` keeps the same garments without plate so the underlying silhouette can be checked.
+
+### Hair and beard
+
+`make_hair` builds a reusable short-hair shell from `HairParams`. Flags default off, so existing loadouts stay unchanged. Configurable values include length, volume, shape, hairline, and material. The mesh follows the head ellipsoid rather than sitting on it as a sphere or helmet. The hairline is higher across the forehead, drops around the temples and ears, and continues farther down the sides and nape. Inner and outer surfaces give the mass thickness. The default demonstration uses the `hair` material.
+
+`make_beard` builds a reusable trimmed beard from `BeardParams`. Configurable values include length, width, fullness, shape, and material. A jaw and cheek wrap tapers toward the chin, and a separate moustache band sits on the upper lip and overlaps the beard. The default demonstration uses the `beard` material. Both pieces are generated in bind-pose body space and bind rigidly to the existing `head` bone.
+
+`make_haired_humanoid_spec` demonstrates hair and beard together. `make_hair_only_humanoid_spec` and `make_beard_only_humanoid_spec` isolate each piece. `make_helmeted_humanoid_spec` keeps the same head mesh, omits hair and beard, and attaches the existing helmet as removable equipment.
 
 ### Armour
 
@@ -558,11 +592,11 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 ### Materials
 
-`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. `make_workshop_material_library` adds `hair`, `cloth_dark`, `leather_dark`, `steel_blackened`, `gold_worn`, and `steel_weathered`. Clothing and simple armour still receive materials by mesh name. Equipment parts and plate-armour pieces assign materials explicitly. The modular warrior still maps tunic and trousers to `cloth`, boots and belt to `leather`, and its simple armour to `metal`. Missing material names fail assembly. GLB export already writes metallic-roughness factors. Textures remain a later capability.
+`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. `make_workshop_material_library` adds `hair`, `cloth_dark`, `leather_dark`, `steel_blackened`, `gold_worn`, `steel_weathered`, and `beard`. Clothing and simple armour still receive materials by mesh name. Equipment parts and plate-armour pieces assign materials explicitly. The modular warrior still maps tunic and trousers to `cloth`, boots and belt to `leather`, and its simple armour to `metal`. Missing material names fail assembly. GLB export already writes metallic-roughness factors. Textures remain a later capability.
 
 ### Binding
 
-`bind_target_for_mesh` chooses how an assembled mesh follows the skeleton. Body, clothing, mantle, hair, beard, gloves, and gauntlets use automatic skin weights. Plate pieces, including the current chest plate, pauldrons, vambraces, greaves, and helmet, bind rigidly to one bone with weight 1. Generated plate-kit pieces use the bone stored on the piece, with `bind_target_for_mesh` remaining as a fallback. Equipment continues to bind rigidly to its attachment bone.
+`bind_target_for_mesh` chooses how an assembled mesh follows the skeleton. Body, clothing, mantle, gloves, and gauntlets use automatic skin weights. Hair and beard bind rigidly to the `head` bone. Plate pieces, including the current chest plate, pauldrons, vambraces, greaves, and helmet, bind rigidly to one bone with weight 1. Generated plate-kit pieces use the bone stored on the piece, with `bind_target_for_mesh` remaining as a fallback. Equipment continues to bind rigidly to its attachment bone.
 
 ### Demonstration warrior
 
@@ -570,17 +604,23 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 `make_armoured_humanoid_spec` starts from that warrior loadout, disables primitive armour and gloves, and enables the full plate kit. The exported files are `armoured_humanoid.glb` and `armoured_humanoid_animated.glb`.
 
+`make_mantled_humanoid_spec` starts from the armoured humanoid, disables the primitive tunic, trousers, and belt, and enables the underlayers and mantle. The exported files are `mantled_humanoid.glb` and `mantled_humanoid_animated.glb`. `make_mantled_unarmoured_spec` writes `mantled_unarmoured.glb`.
+
+`make_haired_humanoid_spec` starts from the default humanoid, enables boots, and adds default hair and beard. The exported files are `haired_humanoid.glb` and `haired_humanoid_animated.glb`. Hair-only, beard-only, and helmeted demonstrations write `hair_only_humanoid.glb`, `beard_only_humanoid.glb`, and `helmeted_humanoid.glb`.
+
 ### Character construction limitations
 
 - Hands, clothing, armour, and equipment remain separate meshes rather than one welded character.
 - Finger segments are simple cylinders. Overlap reduces joint gaps, but the fingers are not a continuous skin.
-- Clothing is inflated body geometry, not simulated cloth.
+- Primitive warrior clothing is inflated body geometry. Underlayers and the mantle are shaped garment shells, not simulated cloth.
 - The modular warrior still uses the primitive armour path. The plate kit is a separate reusable loadout.
 - The assembled export stays in the bind pose. Named hand poses and IK are applied later to a copied pose.
 - Helmet, shield, emblem, sword, and plate generators are simplified hard-surface constructions, not production-film armour.
 - Rigid plates can open small gaps at extreme elbow or knee bends.
-- Mantle, hair, and beard generators are not implemented yet.
+- Hair and beard are readable mass shells fitted to the head ellipsoid. They are not strand cards, grooms, or facial anatomy.
 - There is no facial anatomy, texture painting, or assembled Justiciar character.
+- The mantle is a bind-pose drape. It follows existing bones and does not yet have dedicated mantle joints or cloth simulation.
+- Helmeted assembly omits hair and beard so those volumes do not occupy the same space as the enclosed helm.
 
 ## Inverse kinematics and weapon handling
 
@@ -678,7 +718,7 @@ Animation clips and bind-pose data are not written.
 
 ## Not implemented (future plans)
 
-1. Mantle, hair, beard, and assembled Justiciar reconstruction
+1. Hair, beard, and assembled Justiciar reconstruction
 2. **Stage 5 — AI artwork interpretation** in the original plan
 3. **Stage 6 — Workshop interface** in the original plan
 4. **Stage 7 — Expansion**

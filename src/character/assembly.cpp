@@ -1,8 +1,13 @@
 #include "character/assembly.hpp"
 
+#include "character/beard.hpp"
 #include "character/binding.hpp"
+#include "character/hair.hpp"
+#include "character/helmet.hpp"
+#include "character/mantle.hpp"
 #include "character/mesh_ops.hpp"
 #include "character/plate_armour.hpp"
+#include "character/underlayers.hpp"
 #include "geometry/validate.hpp"
 #include "humanoid/deformable.hpp"
 #include "skeleton/humanoid_skeleton.hpp"
@@ -130,6 +135,58 @@ CharacterSpec make_armoured_humanoid_spec() {
     return spec;
 }
 
+CharacterSpec make_mantled_humanoid_spec() {
+    CharacterSpec spec = make_armoured_humanoid_spec();
+    spec.name = "mantled_humanoid";
+    spec.clothing.tunic = false;
+    spec.clothing.trousers = false;
+    spec.clothing.belt = false;
+    spec.underlayers = make_full_underlayer_params();
+    spec.mantle = make_default_mantle_params();
+    spec.plate_armour.clearance = 0.018f;
+    return spec;
+}
+
+CharacterSpec make_mantled_unarmoured_spec() {
+    CharacterSpec spec = make_mantled_humanoid_spec();
+    spec.name = "mantled_unarmoured";
+    spec.plate_armour = PlateArmourParams{};
+    spec.clothing.boots = true;
+    return spec;
+}
+
+CharacterSpec make_haired_humanoid_spec() {
+    CharacterSpec spec = make_default_character_spec();
+    spec.name = "haired_humanoid";
+    spec.clothing.boots = true;
+    spec.hair = make_default_hair_params();
+    spec.beard = make_default_beard_params();
+    return spec;
+}
+
+CharacterSpec make_hair_only_humanoid_spec() {
+    CharacterSpec spec = make_haired_humanoid_spec();
+    spec.name = "hair_only_humanoid";
+    spec.beard = BeardParams{};
+    return spec;
+}
+
+CharacterSpec make_beard_only_humanoid_spec() {
+    CharacterSpec spec = make_haired_humanoid_spec();
+    spec.name = "beard_only_humanoid";
+    spec.hair = HairParams{};
+    return spec;
+}
+
+CharacterSpec make_helmeted_humanoid_spec() {
+    CharacterSpec spec = make_haired_humanoid_spec();
+    spec.name = "helmeted_humanoid";
+    spec.hair = HairParams{};
+    spec.beard = BeardParams{};
+    spec.equipment.push_back(make_helmet_item("head", helmet_params_from_humanoid(spec.body)));
+    return spec;
+}
+
 AssembledCharacter assemble_character(const CharacterSpec& spec) {
     validate_humanoid_params(spec.body);
     validate_hand_params(spec.hands);
@@ -168,6 +225,33 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
     for (Mesh& mesh : armour.meshes) {
         mesh.material_index = static_cast<std::uint32_t>(material_index(materials, material_name_for_mesh(mesh.name)));
         model.meshes.push_back(std::move(mesh));
+    }
+
+    std::vector<ClothingPiece> garment_pieces;
+    auto append_garments = [&](const std::vector<ClothingPiece>& generated) {
+        for (const ClothingPiece& piece : generated) {
+            for (const Mesh& existing : model.meshes) {
+                if (existing.name == piece.name) {
+                    throw std::runtime_error("assembled character already contains mesh '" + piece.name + "'");
+                }
+            }
+            Mesh mesh = piece.mesh;
+            mesh.material_index = static_cast<std::uint32_t>(material_index(materials, piece.material));
+            model.meshes.push_back(std::move(mesh));
+            garment_pieces.push_back(piece);
+        }
+    };
+    if (underlayers_enabled(spec.underlayers)) {
+        append_garments(make_underlayers(spec.body, spec.underlayers));
+    }
+    if (spec.mantle.enabled) {
+        append_garments(make_mantle(spec.body, spec.mantle));
+    }
+    if (spec.hair.enabled) {
+        append_garments(make_hair(spec.body, spec.hair));
+    }
+    if (spec.beard.enabled) {
+        append_garments(make_beard(spec.body, spec.beard));
     }
 
     std::vector<PlateArmourPiece> plate_pieces;
@@ -265,6 +349,21 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
                 assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, plate->bone));
             } else {
                 assembled.skinned.skins.push_back(skin_mesh(mesh, assembled.skinned.skeleton, hand_weights));
+            }
+            continue;
+        }
+        const ClothingPiece* garment = nullptr;
+        for (const ClothingPiece& piece : garment_pieces) {
+            if (piece.name == mesh.name) {
+                garment = &piece;
+                break;
+            }
+        }
+        if (garment != nullptr) {
+            if (garment->rigid) {
+                assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, garment->bone));
+            } else {
+                assembled.skinned.skins.push_back(skin_mesh(mesh, assembled.skinned.skeleton, body_weights));
             }
             continue;
         }

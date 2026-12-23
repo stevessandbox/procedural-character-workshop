@@ -23,7 +23,7 @@ Material make_surface_material(const std::string& name, Vec3 color, float metall
 MaterialLibrary make_default_material_library();
 
 // Default library plus worn steel, muted gold, dark cloth, dark leather, hair,
-// and weathered steel for exposed structural details.
+// beard, and weathered steel for exposed structural details.
 MaterialLibrary make_workshop_material_library();
 
 }  // namespace pcw

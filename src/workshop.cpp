@@ -7,15 +7,15 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.9.3";
+    return "0.9.5";
 }
 
 const char* current_stage() {
-    return "Stage 9B.4 - Layered plate armour kit";
+    return "Stage 9B.6 - Hair, beard and head construction";
 }
 
 const char* current_stage_summary() {
-    return "Reusable layered plate armour generators for torso, arms, and legs. "
+    return "Reusable hair and beard generators for unhelmeted head construction. "
            "The complete Justiciar has not been assembled.";
 }
 

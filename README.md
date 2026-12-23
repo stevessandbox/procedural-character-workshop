@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 9B.4 — Layered plate armour kit**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, and a reusable layered plate armour kit. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 9B.6 — Hair, beard and head construction**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, a reusable layered plate armour kit, reusable clothing underlayers with an asymmetric mantle, and reusable hair and beard generators. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 9B.4 — Layered plate armour kit**
+**Stage 9B.6 — Hair, beard and head construction**
 
 Implemented now:
 
@@ -40,7 +40,9 @@ Implemented now:
 - Reusable enclosed helmet, round shield, chest emblem, and refined sword generators
 - Multi-part equipment with explicit material assignments and rigid attachment binding
 - Reusable layered plate armour generators for torso, shoulders, arms, hands, and legs
-- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, hard-surface equipment, and the plate armour kit
+- Reusable clothing underlayers and an asymmetric mantle with configurable materials
+- Reusable short-hair and trimmed-beard generators with separate materials and rigid head-bone attachment
+- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, hard-surface equipment, the plate armour kit, the mantle, and head details
 
 ## Prerequisites
 
@@ -105,6 +107,8 @@ build/pcw_ik_tests
 build/pcw_grip_tests
 build/pcw_equipment_tests
 build/pcw_armour_tests
+build/pcw_mantle_tests
+build/pcw_head_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -235,6 +239,38 @@ By default it writes:
 
 An optional output directory can be passed as the first argument. The plate generators stay independent of character identity. The modular warrior still uses the original primitive armour path. The complete Justiciar is not assembled in this stage.
 
+## Generate mantle and clothing underlayers
+
+```text
+build/pcw_generate_mantle
+```
+
+By default it writes:
+
+- `assets/generated/mantle_underlayer_kit.glb` — standalone underlayers, mantle, trim, and clasps
+- `assets/generated/mantled_humanoid.glb` — a generic mantled humanoid using underlayers, the plate kit, and the mantle
+- `assets/generated/mantled_unarmoured.glb` — the same underlayers and mantle without plate armour
+- `assets/generated/mantled_humanoid_animated.glb` — the armoured mantled character with idle, walk, attack, and bend clips
+
+An optional output directory can be passed as the first argument. The underlayer and mantle generators stay independent of character identity. The modular warrior still uses the original clothing path. Hair, beard, and the complete Justiciar are not assembled in this stage.
+
+## Generate hair, beard, and head details
+
+```text
+build/pcw_generate_head
+```
+
+By default it writes:
+
+- `assets/generated/head_detail_kit.glb` — standalone hair and beard meshes
+- `assets/generated/haired_humanoid.glb` — a generic unhelmeted humanoid with short hair and a trimmed beard
+- `assets/generated/hair_only_humanoid.glb` — the same body with hair and no beard
+- `assets/generated/beard_only_humanoid.glb` — the same body with a beard and no hair
+- `assets/generated/helmeted_humanoid.glb` — the same head construction with the existing helmet attached and hair omitted
+- `assets/generated/haired_humanoid_animated.glb` — the haired humanoid with idle, walk, attack, and bend clips
+
+An optional output directory can be passed as the first argument. The hair and beard generators stay independent of character identity. The helmet remains separate removable equipment. The complete Justiciar is not assembled in this stage.
+
 ## Geometry conventions
 
 - Right-handed coordinates: `+X` right, `+Y` up, `+Z` forward
@@ -276,6 +312,8 @@ procedural-character-workshop/
     demonstrate_grips.cpp
     generate_equipment.cpp
     generate_armour.cpp
+    generate_mantle.cpp
+    generate_head.cpp
   assets/
     generated/
   third_party/

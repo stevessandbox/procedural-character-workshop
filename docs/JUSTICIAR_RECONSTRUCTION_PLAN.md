@@ -2,11 +2,11 @@
 
 This document is the Stage 9B.1 audit for the first real character-production milestone. It records what the current workshop can already do, what the supplied Justiciar reference requires, and the reusable work that must land before the character is assembled.
 
-The audit itself included no character implementation. Existing character functionality, generated assets, and the original project plan documents were left unchanged at that point.
+The audit itself included no character implementation. Existing character functionality, generated assets, and the original project plan documents were left unchanged at that point. The capability tables later in this document remain the Stage 9B.1 baseline. Later milestone notes record what has since been implemented.
 
 ## Implementation status
 
-Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 has since added a reusable layered plate armour kit and a generic armoured humanoid demonstration. The modular warrior still uses its original cloth, metal, and primitive armour path. Mantle, hair, and beard generators remain later milestones. The complete Justiciar has not been assembled.
+Milestone 9B.2 added the worn-material set, per-mesh material assignment, rigid plate binding, and forearm and chest attachments. Milestone 9B.3 added reusable helmet, shield, chest-emblem, and refined sword generators. Milestone 9B.4 added a reusable layered plate armour kit and a generic armoured humanoid demonstration. Milestone 9B.5 added reusable clothing underlayers and an asymmetric mantle. Milestone 9B.6 has since added reusable hair and beard generators and unhelmeted head-detail demonstrations. The modular warrior still uses its original cloth, metal, and primitive armour path. The complete Justiciar has not been assembled.
 
 ## Authority and scope
 
@@ -62,7 +62,7 @@ The Justiciar should be assembled from independent, named components. Hidden bod
 | Component | Visible requirement | Notes from the sheet |
 | --- | --- | --- |
 | Body | Tall athletic adult male, broad shoulders, narrow waist relative to chest | Use `HumanoidParams`. Default height is about 1.84 m; the Justiciar should read taller and heavier through shoulder, chest, and limb parameters |
-| Head | Mature face volume, short dark hair, full trimmed beard | Current head is a scaled UV sphere. Hair and beard are absent |
+| Head | Mature face volume, short dark hair, full trimmed beard | Current head is a scaled UV sphere. Reusable hair and beard masses now exist; facial planes remain absent |
 | Neck / gorget gap | High dark collar under the mantle | Current neck is a skin tube. A gorget or arming collar is needed so the unhelmeted neck does not read as bare mannequin |
 
 The three-view sheet shows the character unhelmeted. The helmet is a separate removable piece. Both states are required for a complete reconstruction.
@@ -338,20 +338,28 @@ PlateArmourParams
 
 ### 4.6 Clothing API
 
-Add:
+Implemented as:
 
 ```text
+UnderlayerParams
+  gambeson, collar, sleeves, hose, belt
+  padding, clearance
+  cloth_material, belt_material
+
 MantleParams
-  length          // mid-thigh default
-  width
-  thickness
-  drape_bias      // asymmetric hang
-  trim_width
+  enabled
+  attachment_side
+  length, width, thickness
+  drape_bias, clearance, open_degrees
+  trim, clasps
+  cloth_material, trim_material, clasp_material
 ```
 
-`make_mantle(body, params)` returns `mantle` and optional `mantle_trim`. Clasps can be separate gold discs.
+`make_underlayers(body, params)` returns named skinned pieces: `gambeson`, `collar`, `sleeve_upper_*`, `sleeve_lower_*`, `hose_waist`, `hose_*`, and `under_belt`.
 
-Keep `make_clothing` for underlayers. The Justiciar spec can enable a dark undertunic, belt, and disable the warrior’s visible tunic, trousers, boots, and gloves.
+`make_mantle(body, params)` returns `mantle`, optional `mantle_trim`, and optional `clasp_left` / `clasp_right`. The cloth stays one skinned mesh so later mantle bones can be added without rebuilding the generator.
+
+`make_clothing` remains the modular warrior path. The generic mantled demonstration disables the primitive tunic, trousers, and belt, and uses the shaped underlayers instead.
 
 ### 4.7 Equipment API
 
@@ -443,7 +451,21 @@ Goal: complete the unhelmeted silhouette.
 - Hair and beard masses
 - Skin the mantle to chest, spine, and shoulders
 
-### Milestone 9B.6 — Justiciar assembly and demonstration
+This milestone now includes reusable underlayers and the asymmetric mantle. Hair and beard masses were deferred to the following head-construction milestone.
+
+### Milestone 9B.6 — Hair, beard, and head construction
+
+Goal: complete the unhelmeted head silhouette with reusable hair and beard masses.
+
+- Short hair following the skull, with a defined hairline and fuller sides and back
+- A full trimmed beard connected visually to a moustache
+- Separate hair and beard materials
+- Rigid attachment to the existing `head` bone
+- Helmet remaining a separate removable equipment item
+
+This milestone is now implemented as `HairParams` / `make_hair` and `BeardParams` / `make_beard`. Generic demonstrations cover hair and beard together, hair only, beard only, and the existing helmet on the same head mesh. The generators stay independent of Justiciar identity.
+
+### Milestone 9B.7 — Justiciar assembly and demonstration
 
 Goal: assemble the character from the reusable parts.
 
@@ -453,7 +475,7 @@ Goal: assemble the character from the reusable parts.
 - Bind-pose exports and a simple armed pose using existing grip solving
 - Documentation and regression tests
 
-Do not start 9B.6 until 9B.2 through 9B.5 can generate valid meshes.
+Do not start Justiciar assembly until 9B.2 through 9B.6 can generate valid meshes.
 
 ## 6. Testing strategy
 
@@ -506,7 +528,16 @@ During the reusable milestones:
 - `assets/generated/equipment_shield.glb`
 - `assets/generated/equipment_sword.glb`
 - `assets/generated/armour_plate_kit.glb`
-- `assets/generated/mantle_demo.glb`
+- `assets/generated/mantle_underlayer_kit.glb`
+- `assets/generated/mantled_humanoid.glb`
+- `assets/generated/mantled_unarmoured.glb`
+- `assets/generated/mantled_humanoid_animated.glb`
+- `assets/generated/head_detail_kit.glb`
+- `assets/generated/haired_humanoid.glb`
+- `assets/generated/hair_only_humanoid.glb`
+- `assets/generated/beard_only_humanoid.glb`
+- `assets/generated/helmeted_humanoid.glb`
+- `assets/generated/haired_humanoid_animated.glb`
 
 For the assembled character:
 
@@ -533,6 +564,6 @@ The modular warrior assets should remain available and unchanged in role.
 
 ## First implementation milestone
 
-The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3 and 9B.4 have since added the equipment generators and the layered plate kit.
+The first implementation milestone was **Milestone 9B.2 — Materials, binding, and attachments**. Milestones 9B.3, 9B.4, 9B.5, and 9B.6 have since added the equipment generators, the layered plate kit, clothing underlayers, the asymmetric mantle, and reusable hair and beard masses.
 
-The next reconstruction step is **Milestone 9B.5 — Mantle, underlayers, hair, and beard**. Do not assemble the complete Justiciar until those silhouette pieces exist.
+The next reconstruction step is **Justiciar assembly and demonstration**. Do not assemble the complete Justiciar until that later milestone is requested.
