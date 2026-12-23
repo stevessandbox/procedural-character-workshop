@@ -32,8 +32,9 @@ void expect_streq(const char* actual, const char* expected, const char* message)
 
 int main() {
     expect_streq(pcw::project_name(), "Procedural Character Workshop", "project name");
-    expect_streq(pcw::project_version(), "0.9.5", "project version");
-    expect_streq(pcw::current_stage(), "Stage 9B.6 - Hair, beard and head construction", "current stage");
+    expect_streq(pcw::project_version(), "0.9.6", "project version");
+    expect_streq(pcw::current_stage(), "Stage 9B.7 - Solace Justiciar assembly and visual demonstration",
+                 "current stage");
     expect_true(pcw::current_stage_summary() != nullptr && pcw::current_stage_summary()[0] != '\0',
                 "stage summary is present");
 

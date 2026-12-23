@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.9.5
+    VERSION 0.9.6
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -133,6 +133,7 @@ add_library(pcw_character
     src/character/equipment.cpp
     src/character/grips.cpp
     src/character/assembly.cpp
+    src/character/justiciar.cpp
     src/character/grip.cpp
 )
 target_include_directories(pcw_character
@@ -216,6 +217,11 @@ add_executable(pcw_generate_head
     examples/generate_head.cpp
 )
 target_link_libraries(pcw_generate_head PRIVATE pcw_character pcw_animation pcw_skinning pcw_export)
+
+add_executable(pcw_generate_justiciar
+    examples/generate_justiciar.cpp
+)
+target_link_libraries(pcw_generate_justiciar PRIVATE pcw_character pcw_ik pcw_skinning pcw_export)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -314,4 +320,11 @@ if(BUILD_TESTING)
     target_link_libraries(pcw_head_tests PRIVATE pcw_character pcw_skinning pcw_export pcw_cgltf)
     target_include_directories(pcw_head_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
     add_test(NAME head COMMAND pcw_head_tests)
+
+    add_executable(pcw_justiciar_tests
+        tests/test_justiciar.cpp
+    )
+    target_link_libraries(pcw_justiciar_tests PRIVATE pcw_character pcw_ik pcw_skinning pcw_export pcw_cgltf)
+    target_include_directories(pcw_justiciar_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME justiciar COMMAND pcw_justiciar_tests)
 endif()

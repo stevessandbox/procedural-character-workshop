@@ -106,9 +106,10 @@ std::vector<ClothingPiece> make_underlayers(const HumanoidParams& body, const Un
             const Vec3 forearm = normalize(wrist - elbow);
             const float upper_r = body.arm_radius + clear + pad * 0.38f;
             const float lower_r = body.arm_radius * 0.90f + clear + pad * 0.32f;
+            // Start slightly toward the torso so the inner shoulder meets the gambeson.
             add_piece(pieces, std::string("sleeve_upper_") + suffix,
-                      make_wrapped_plate_mesh(std::string("sleeve_upper_") + suffix, shoulder - arm * 0.028f,
-                                              elbow + arm * 0.028f, upper_r * 1.10f, upper_r * 0.96f, pad * 0.62f, 350.0f,
+                      make_wrapped_plate_mesh(std::string("sleeve_upper_") + suffix, shoulder - arm * 0.054f,
+                                              elbow + arm * 0.028f, upper_r * 1.18f, upper_r * 0.96f, pad * 0.62f, 350.0f,
                                               12, 5),
                       params.cloth_material);
             add_piece(pieces, std::string("sleeve_lower_") + suffix,

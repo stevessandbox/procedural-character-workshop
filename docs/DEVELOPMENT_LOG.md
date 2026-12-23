@@ -1207,3 +1207,110 @@ A temporary three.js viewer opened the Stage 9B.6 assets:
 ### Next action
 
 Continue only when asked. The next reconstruction step is Justiciar assembly and demonstration. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.7 Solace Justiciar assembly and visual demonstration
+
+Assembled the first complete Solace Justiciar from the existing reusable systems. Generic generators stay independent of Justiciar identity. The modular warrior and earlier demonstration loadouts remain available.
+
+### Pre-work review
+
+README, architecture notes, the development log, the reconstruction plan, and the current assembly path were reviewed before implementation. The reconstruction plan capability tables remain the Stage 9B.1 baseline and are stale by design. Current README, architecture, and later milestone notes matched the code: reusable plate, mantle, equipment, hair, and beard systems existed, and the Justiciar had not yet been assembled. No blocking documentation conflict was found.
+
+### Work completed
+
+- Added `make_justiciar_body_params`, `make_solace_justiciar_spec`, and `make_solace_justiciar_helmeted_spec`.
+- Configured a taller athletic body, dark underlayers, the full plate kit with restrained gold trim, the mid-thigh mantle, hair, beard, helmet, shield, refined one-handed sword, and chest emblem.
+- Kept Justiciar proportions, materials, and attachment offsets in the named specifications.
+- Built unhelmeted and helmeted variants from the same underlying specification. The helmet remains removable equipment. Hair and beard are omitted from the helmeted visible loadout.
+- Extended the upper underlayer sleeves slightly toward the torso. A small inner-shoulder opening remains.
+- Added `pcw_generate_justiciar` and `pcw_justiciar_tests`.
+- Updated README, architecture notes, and the Justiciar reconstruction plan. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+build\pcw_generate_equipment.exe assets\generated
+build\pcw_generate_armour.exe assets\generated
+build\pcw_generate_mantle.exe assets\generated
+build\pcw_generate_head.exe assets\generated
+build\pcw_generate_justiciar.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.6
+Stage: Stage 9B.7 - Solace Justiciar assembly and visual demonstration
+Assembled unhelmeted and helmeted Solace Justiciar loadouts from the existing reusable systems.
+```
+
+CTest:
+
+```text
+1/15 Test  #1: foundation .......................   Passed    0.22 sec
+2/15 Test  #2: geometry .........................   Passed    0.20 sec
+3/15 Test  #3: export ...........................   Passed    0.23 sec
+4/15 Test  #4: humanoid .........................   Passed    0.21 sec
+5/15 Test  #5: skeleton .........................   Passed    0.22 sec
+6/15 Test  #6: animation ........................   Passed    0.23 sec
+7/15 Test  #7: skinning .........................   Passed    0.24 sec
+8/15 Test  #8: character ........................   Passed    0.23 sec
+9/15 Test  #9: ik ...............................   Passed    0.25 sec
+10/15 Test #10: grips ............................   Passed    0.24 sec
+11/15 Test #11: equipment ........................   Passed    0.24 sec
+12/15 Test #12: armour ...........................   Passed    0.25 sec
+13/15 Test #13: mantle ...........................   Passed    0.26 sec
+14/15 Test #14: head .............................   Passed    0.24 sec
+15/15 Test #15: justiciar ........................   Passed    0.27 sec
+100% tests passed, 0 tests failed out of 15
+```
+
+The Justiciar tests cover specification validity, unhelmeted and helmeted assembly, material assignments, equipment attachments, armour and mantle integration, walk follow, existing IK and one-handed grip compatibility, modular warrior regression, and GLB export.
+
+Generated samples:
+
+- `justiciar_unhelmeted.glb`
+- `justiciar_helmeted.glb`
+- `justiciar_unhelmeted_animated.glb`
+- `justiciar_helmeted_animated.glb`
+- `justiciar_armed.glb`
+- regenerated modular warrior, IK, grip, equipment, plate-armour, mantle, and head-detail assets
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for the unhelmeted Justiciar, helmeted Justiciar, both animated Justiciar exports, the armed inspection export, modular warrior, equipment warrior, plate kit, armoured humanoid, animated armoured humanoid, mantle kit, mantled humanoid, unarmoured mantled humanoid, animated mantled humanoid, head-detail kit, haired humanoid, helmeted humanoid, animated haired humanoid, and the helmet, shield, sword, and emblem files.
+
+A temporary three.js viewer opened the Stage 9B.7 assets:
+
+- The unhelmeted figure reads as a tall armoured warrior with blackened plate, weathered joint cops, and restrained gold on the emblem, shield rim, mantle trim, and sword fittings
+- Front, side, and rear views keep the mid-thigh mantle, front opening, and rear drape readable without covering the outer pauldrons
+- The round shield sits on the left forearm and faces forward, with the gold rim and boss visible
+- In bind pose the sword follows the right-hand attachment along the A-pose arm. After the existing grip solve, the sword is held forward in the right hand
+- The helmeted variant uses the same body and loadout, shows the enclosed helm with a T-shaped visor, and omits hair and beard
+- Hair and beard are readable in profile. The featureless head still limits the mature male read from the front
+- Animated exports load with the existing demonstration clips
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- The assembled Justiciar still uses simplified hard-surface plates, a bind-pose mantle, and mass hair and beard shells.
+- Underlayer sleeves still leave a small opening at the inner shoulder.
+- Bind-pose sword alignment follows the hanging A-pose arm. The ready hold is a later posed solve.
+- Rigid plates can open small gaps at elbow or knee bends.
+- The head has no facial anatomy, so the unhelmeted face remains a stylised sphere.
+- Plate, helmet, shield, and sword geometry remain simplified constructions.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is a focused Justiciar visual refinement pass. Do not add AI interpretation or a workshop UI unless that later stage is requested.

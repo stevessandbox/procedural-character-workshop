@@ -36,7 +36,7 @@ src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
-src/character/    materials, binding, clothing, underlayers, mantle, hair, beard, armour, plate armour, attachments, equipment, helmet, shield, emblem, poses, assembly, and grip solving
+src/character/    materials, binding, clothing, underlayers, mantle, hair, beard, armour, plate armour, attachments, equipment, helmet, shield, emblem, poses, assembly, Justiciar specifications, and grip solving
 src/ik/           two-bone IK, joint constraints, and humanoid chain definitions
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
@@ -68,6 +68,7 @@ CMake targets:
 | `pcw_generate_armour` | Stage 9B.4 plate kit and generic armoured humanoid demonstration |
 | `pcw_generate_mantle` | Stage 9B.5 underlayer, mantle, and generic mantled humanoid demonstration |
 | `pcw_generate_head` | Stage 9B.6 hair, beard, and unhelmeted or helmeted head-detail demonstration |
+| `pcw_generate_justiciar` | Stage 9B.7 unhelmeted and helmeted Solace Justiciar demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -82,6 +83,7 @@ CMake targets:
 | `pcw_armour_tests` | Plate armour parameters, mesh validation, left/right configuration, rigid binding, joint overlap, animation follow, and GLB export tests |
 | `pcw_mantle_tests` | Underlayer and mantle parameters, mesh validation, asymmetry, materials, clothing deformation, armour regression, and GLB export tests |
 | `pcw_head_tests` | Hair and beard parameters, mesh validation, proportions, materials, head-bone attachment, helmet compatibility, character regression, and GLB export tests |
+| `pcw_justiciar_tests` | Justiciar specification validity, unhelmeted and helmeted assembly, materials, attachments, animation, IK, grip solving, warrior regression, and GLB export tests |
 
 ## Geometry API
 
@@ -582,7 +584,7 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 ### Hard-surface equipment
 
-`make_helmet_parts` builds an enclosed helm in `head` attachment space: rounded crown, visor plates with a narrow horizontal slit, optional structural ridges, and optional trim. `helmet_params_from_humanoid` sizes the helm from head proportions. The helmet remains removable equipment.
+`make_helmet_parts` builds an enclosed helm in `head` attachment space: rounded crown, visor plates with a narrow T-shaped slit, optional structural ridges, and optional trim. `helmet_params_from_humanoid` sizes the helm from head proportions. The helmet remains removable equipment.
 
 `make_shield_parts` builds a slightly convex round face, raised boss, outer rim, and optional radial or concentric details. The shield is authored with its face along local `+Z` and is intended for `left_forearm`.
 
@@ -608,6 +610,14 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 
 `make_haired_humanoid_spec` starts from the default humanoid, enables boots, and adds default hair and beard. The exported files are `haired_humanoid.glb` and `haired_humanoid_animated.glb`. Hair-only, beard-only, and helmeted demonstrations write `hair_only_humanoid.glb`, `beard_only_humanoid.glb`, and `helmeted_humanoid.glb`.
 
+### Solace Justiciar specifications
+
+`make_justiciar_body_params` defines a taller, broader athletic body. `make_solace_justiciar_spec` is a named loadout of the existing reusable systems: underlayers, the full plate kit with restrained gold trim, the mid-thigh mantle, short hair, a trimmed beard, the round shield on `left_forearm`, the refined one-handed sword on `right_hand`, and the chest emblem on `chest_front`. Justiciar proportions, materials, and attachment offsets live in this specification. Generic generators stay unchanged.
+
+`make_solace_justiciar_helmeted_spec` copies that same underlying specification, omits hair and beard, and attaches the existing helmet as removable equipment. Both variants keep the sword, shield, mantle, and armour.
+
+The exported files are `justiciar_unhelmeted.glb`, `justiciar_helmeted.glb`, `justiciar_unhelmeted_animated.glb`, and `justiciar_helmeted_animated.glb`. `justiciar_armed.glb` is an inspection export after the existing one-handed grip solve. Bind-pose exports stay in the bind pose.
+
 ### Character construction limitations
 
 - Hands, clothing, armour, and equipment remain separate meshes rather than one welded character.
@@ -618,9 +628,12 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 - Helmet, shield, emblem, sword, and plate generators are simplified hard-surface constructions, not production-film armour.
 - Rigid plates can open small gaps at extreme elbow or knee bends.
 - Hair and beard are readable mass shells fitted to the head ellipsoid. They are not strand cards, grooms, or facial anatomy.
-- There is no facial anatomy, texture painting, or assembled Justiciar character.
+- There is no facial anatomy or texture painting.
+- The assembled Justiciar uses the existing simplified generators. It is a first complete loadout, not a finished production character.
 - The mantle is a bind-pose drape. It follows existing bones and does not yet have dedicated mantle joints or cloth simulation.
 - Helmeted assembly omits hair and beard so those volumes do not occupy the same space as the enclosed helm.
+- Bind-pose sword placement follows the right-hand attachment. A ready hold uses the existing grip solve on a copied pose.
+- Underlayer sleeves still leave a small opening at the inner shoulder.
 
 ## Inverse kinematics and weapon handling
 
@@ -718,7 +731,7 @@ Animation clips and bind-pose data are not written.
 
 ## Not implemented (future plans)
 
-1. Hair, beard, and assembled Justiciar reconstruction
+1. Focused Justiciar visual refinement of the assembled loadout
 2. **Stage 5 — AI artwork interpretation** in the original plan
 3. **Stage 6 — Workshop interface** in the original plan
 4. **Stage 7 — Expansion**

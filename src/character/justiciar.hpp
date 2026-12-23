@@ -1,0 +1,20 @@
+#pragma once
+
+#include "character/assembly.hpp"
+#include "humanoid/params.hpp"
+
+namespace pcw {
+
+// Tall athletic Justiciar body. Values live here so generic generators stay
+// independent of this named loadout.
+HumanoidParams make_justiciar_body_params();
+
+// Unhelmeted Solace Justiciar: hair, beard, underlayers, plate, mantle, sword,
+// shield, and chest emblem. This is a named configuration of existing systems.
+CharacterSpec make_solace_justiciar_spec();
+
+// Same underlying body and loadout with the removable helmet equipped. Hair and
+// beard are omitted so they do not occupy the helmet volume.
+CharacterSpec make_solace_justiciar_helmeted_spec();
+
+}  // namespace pcw

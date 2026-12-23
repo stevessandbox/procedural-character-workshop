@@ -7,16 +7,15 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.9.5";
+    return "0.9.6";
 }
 
 const char* current_stage() {
-    return "Stage 9B.6 - Hair, beard and head construction";
+    return "Stage 9B.7 - Solace Justiciar assembly and visual demonstration";
 }
 
 const char* current_stage_summary() {
-    return "Reusable hair and beard generators for unhelmeted head construction. "
-           "The complete Justiciar has not been assembled.";
+    return "Assembled unhelmeted and helmeted Solace Justiciar loadouts from the existing reusable systems.";
 }
 
 }  // namespace pcw

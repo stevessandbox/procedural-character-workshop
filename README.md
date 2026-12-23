@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 9B.6 — Hair, beard and head construction**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, a reusable layered plate armour kit, reusable clothing underlayers with an asymmetric mantle, and reusable hair and beard generators. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 9B.7 — Solace Justiciar assembly and visual demonstration**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, reusable helmet, shield, chest-emblem, and sword generators, a reusable layered plate armour kit, reusable clothing underlayers with an asymmetric mantle, reusable hair and beard generators, and assembled unhelmeted and helmeted Solace Justiciar loadouts. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 9B.6 — Hair, beard and head construction**
+**Stage 9B.7 — Solace Justiciar assembly and visual demonstration**
 
 Implemented now:
 
@@ -42,7 +42,8 @@ Implemented now:
 - Reusable layered plate armour generators for torso, shoulders, arms, hands, and legs
 - Reusable clothing underlayers and an asymmetric mantle with configurable materials
 - Reusable short-hair and trimmed-beard generators with separate materials and rigid head-bone attachment
-- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, hard-surface equipment, the plate armour kit, the mantle, and head details
+- Named Solace Justiciar specifications that assemble the existing reusable systems into unhelmeted and helmeted loadouts
+- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, two-handed grips, hard-surface equipment, the plate armour kit, the mantle, head details, and the Justiciar
 
 ## Prerequisites
 
@@ -109,6 +110,7 @@ build/pcw_equipment_tests
 build/pcw_armour_tests
 build/pcw_mantle_tests
 build/pcw_head_tests
+build/pcw_justiciar_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -269,7 +271,23 @@ By default it writes:
 - `assets/generated/helmeted_humanoid.glb` — the same head construction with the existing helmet attached and hair omitted
 - `assets/generated/haired_humanoid_animated.glb` — the haired humanoid with idle, walk, attack, and bend clips
 
-An optional output directory can be passed as the first argument. The hair and beard generators stay independent of character identity. The helmet remains separate removable equipment. The complete Justiciar is not assembled in this stage.
+An optional output directory can be passed as the first argument. The hair and beard generators stay independent of character identity. The helmet remains separate removable equipment.
+
+## Assemble and export the Solace Justiciar
+
+```text
+build/pcw_generate_justiciar
+```
+
+By default it writes:
+
+- `assets/generated/justiciar_unhelmeted.glb` — the unhelmeted Justiciar in bind pose, with hair, beard, underlayers, plate, mantle, sword, shield, and chest emblem
+- `assets/generated/justiciar_helmeted.glb` — the same underlying character with the enclosed helmet equipped and hair and beard omitted
+- `assets/generated/justiciar_unhelmeted_animated.glb` — the unhelmeted Justiciar with idle, walk, attack, and bend clips
+- `assets/generated/justiciar_helmeted_animated.glb` — the helmeted Justiciar with the same clips
+- `assets/generated/justiciar_armed.glb` — an inspection export of the unhelmeted Justiciar after the existing one-handed sword grip solve
+
+An optional output directory can be passed as the first argument. The Justiciar values live in the named specifications. Generic generators stay independent of character identity. The modular warrior assets remain separate. The helmet remains removable equipment.
 
 ## Geometry conventions
 
@@ -314,6 +332,7 @@ procedural-character-workshop/
     generate_armour.cpp
     generate_mantle.cpp
     generate_head.cpp
+    generate_justiciar.cpp
   assets/
     generated/
   third_party/
