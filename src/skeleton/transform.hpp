@@ -59,6 +59,41 @@ inline Vec3 quat_rotate(Quat q, Vec3 v) {
     return {r.x, r.y, r.z};
 }
 
+inline float quat_dot(Quat a, Quat b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+}
+
+inline Vec3 lerp(Vec3 a, Vec3 b, float t) {
+    return a + (b - a) * t;
+}
+
+// Shortest-path spherical interpolation. `q` and `-q` represent the same rotation.
+inline Quat quat_slerp(Quat a, Quat b, float t) {
+    a = quat_normalize(a);
+    b = quat_normalize(b);
+    float dot = quat_dot(a, b);
+    if (dot < 0.0f) {
+        b = {-b.x, -b.y, -b.z, -b.w};
+        dot = -dot;
+    }
+    if (dot > 0.9995f) {
+        return quat_normalize({a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t,
+                               a.w + (b.w - a.w) * t});
+    }
+    const float theta = std::acos(dot < -1.0f ? -1.0f : (dot > 1.0f ? 1.0f : dot));
+    const float sine = std::sin(theta);
+    const float wa = std::sin((1.0f - t) * theta) / sine;
+    const float wb = std::sin(t * theta) / sine;
+    return quat_normalize({a.x * wa + b.x * wb, a.y * wa + b.y * wb, a.z * wa + b.z * wb, a.w * wa + b.w * wb});
+}
+
+inline Quat quat_from_axis_angle(Vec3 axis, float radians) {
+    const Vec3 n = normalize(axis);
+    const float half = radians * 0.5f;
+    const float s = std::sin(half);
+    return quat_normalize({n.x * s, n.y * s, n.z * s, std::cos(half)});
+}
+
 inline Mat4 mat4_identity() {
     return {};
 }

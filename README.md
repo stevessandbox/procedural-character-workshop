@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 3 — Skeleton and bind pose foundation**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, and a skeletal hierarchy with bind-pose data. Animation playback, inverse kinematics, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 4 — Animation foundation**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, and a reusable skeletal animation system. Inverse kinematics, AI interpretation, and graphical interfaces belong to later stages.
 
-See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, and export design.
+See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, and export design.
 
 ## Current development stage
 
-**Stage 3 — Skeleton and bind pose foundation**
+**Stage 4 — Animation foundation**
 
 Implemented now:
 
@@ -22,7 +22,9 @@ Implemented now:
 - A reusable skeleton with named bones, local and global transforms, and inverse bind matrices
 - Rigid association of the existing humanoid part meshes with that skeleton
 - Skinned GLB export that keeps the earlier static mesh export path
-- Demonstration programs for primitives and the humanoid
+- Named animation clips, interpolation, playback, and crossfade blending
+- Demonstration idle, walk, and attack clips with animated GLB export
+- Demonstration programs for primitives, the humanoid, and animation playback
 
 ## Prerequisites
 
@@ -80,6 +82,7 @@ build/pcw_geometry_tests
 build/pcw_export_tests
 build/pcw_humanoid_tests
 build/pcw_skeleton_tests
+build/pcw_animation_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -125,8 +128,17 @@ By default it writes:
 - `assets/generated/humanoid_alternate.glb` — a taller, broader proportion set, static export
 - `assets/generated/humanoid_skinned.glb` — the default humanoid with its bind-pose skeleton
 - `assets/generated/humanoid_alternate_skinned.glb` — the alternate humanoid with a skeleton that follows those proportions
+- `assets/generated/humanoid_animated.glb` — the default skinned humanoid with idle, walk, and attack clips
 
 An optional output directory can be passed as the first argument. Invalid proportions are rejected before export.
+
+## Play and export demonstration animations
+
+```text
+build/pcw_animate_humanoid
+```
+
+This writes `assets/generated/humanoid_animated.glb` and prints sampled bone positions for idle, walk, attack, looping, crossfade, and bind-pose restoration.
 
 ## Geometry conventions
 
@@ -153,11 +165,13 @@ procedural-character-workshop/
     geometry/
     humanoid/
     skeleton/
+    animation/
     export/
   tests/
   examples/
     generate_primitives.cpp
     generate_humanoid.cpp
+    animate_humanoid.cpp
   assets/
     generated/
   third_party/
@@ -168,6 +182,6 @@ procedural-character-workshop/
 
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) — vision, principles, architecture, and seven-stage roadmap
 - [docs/PROJECT_PLAN.docx](docs/PROJECT_PLAN.docx) — original plan document
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, and export architecture, plus future plans
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, and export architecture, plus future plans
 - [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) — milestone notes, build results, and outstanding issues
 - [third_party/README.md](third_party/README.md) — vendored dependency notes

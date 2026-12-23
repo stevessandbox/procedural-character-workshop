@@ -310,3 +310,71 @@ A temporary three.js viewer opened both skinned files. The default skinned manne
 ### Next action
 
 Continue Stage 3 only when asked: constraints, inverse kinematics, or procedural posing. Do not add clothing, AI interpretation, or a workshop UI in that step.
+
+## 2026-12-23 — Stage 4 animation foundation
+
+Added a reusable skeletal animation system, demonstration idle/walk/attack clips, crossfade blending, and animated GLB export. Inverse kinematics, motion capture, physics, facial animation, clothing, AI interpretation, and the workshop interface were not started.
+
+### Work completed
+
+- Added `src/animation/` with named clips, durations, playback settings, bone channels, and translation, rotation, and scale keyframes.
+- Implemented linear interpolation for translation and scale, and shortest-path SLERP for rotation.
+- Added an animation player with play, pause, stop, looping, speed, time advance, completion, and pose evaluation.
+- Kept bind-pose skeleton data unchanged during playback. Evaluation produces a separate pose.
+- Added crossfade blending between two poses.
+- Created reusable humanoid idle, walk, and attack clips that target bones by name.
+- Extended export with `export_animated_glb` while leaving static and skinned export unchanged.
+- Added `pcw_animate_humanoid` and updated `pcw_generate_humanoid` to write `humanoid_animated.glb`.
+- Added animation tests and kept the earlier tests passing.
+- Updated README and architecture notes. The original project plan documents were left unchanged.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw_generate_primitives.exe
+build\pcw_generate_humanoid.exe assets\generated
+build\pcw_animate_humanoid.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+CTest:
+
+```text
+1/6 Test #1: foundation .......................   Passed    0.21 sec
+2/6 Test #2: geometry .........................   Passed    0.20 sec
+3/6 Test #3: export ...........................   Passed    0.22 sec
+4/6 Test #4: humanoid .........................   Passed    0.25 sec
+5/6 Test #5: skeleton .........................   Passed    0.22 sec
+6/6 Test #6: animation ........................   Passed    0.23 sec
+100% tests passed, 0 tests failed out of 6
+```
+
+The animation tests cover interpolation, shortest-path SLERP, clip evaluation, missing channels, keyframe boundaries, playback speed, pause and resume, looping, clip completion, crossfade blending, posed bone transforms, bind-pose preservation, and animated GLB read-back.
+
+Generated sample:
+
+- `humanoid_animated.glb` — default skinned humanoid with clips `idle`, `walk`, and `attack`
+
+`pcw_animate_humanoid` sampled each clip, wrapped looping idle and walk times, completed the attack clip, crossfaded idle and walk, and restored the bind-pose head, hand, and foot positions after stop.
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for `humanoid_animated.glb`, and for the regenerated static and skinned humanoid files.
+
+A temporary three.js viewer loaded the animated file and played the three named clips. Idle stayed close to the bind pose with a slight breath. Walk showed alternating legs and opposing arm swing. Attack moved the right arm forward and returned toward the bind pose.
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Mesh binding is still rigid, so large joint angles can open gaps between parts.
+- The demonstration clips are simple test motions, not final character animation.
+- Inverse kinematics, clothing, and later stages have not started.
+
+### Next action
+
+Continue only when asked. The next useful animation step is smoother deformation or constraints. Do not add clothing, AI interpretation, or a workshop UI unless that later stage is requested.

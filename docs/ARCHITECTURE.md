@@ -11,9 +11,9 @@ The workshop is intended as a modular, engine-independent pipeline.
 | Geometry core | Mesh construction and validation: vertices, faces, normals, UVs, primitives, custom shapes, and mesh operations. | Implemented, including Stage 2 humanoid parts |
 | Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Basic materials and UVs implemented |
 | Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, and rigid mesh association implemented. Constraints and deformation remain future work |
-| Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Future |
+| Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, and crossfade blending implemented. Inverse kinematics remains future work |
 | AI artwork interpreter | Analyses sprites and references and produces structured character descriptions and parameter proposals. | Future |
-| Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static GLB export and skinned GLB export implemented |
+| Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static, skinned, and animated GLB export implemented |
 | Workshop interface and viewer | A later interface for importing references, editing parameters, previewing models, and managing exports. | Future |
 
 The intended long-term flow remains:
@@ -34,7 +34,8 @@ Geometry generation is independent of file export. Humanoid construction depends
 src/geometry/     mesh representation, conventions, primitives, validation
 src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
-src/export/       static and skinned GLB writers
+src/animation/    clips, interpolation, playback, blending, and demo clips
+src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
 third_party/cgltf vendored glTF writer/reader used only by export and export tests
 ```
@@ -48,19 +49,22 @@ CMake targets:
 | `pcw_cgltf` | Vendored cgltf implementation |
 | `pcw_humanoid` | Humanoid parameters, layout, and construction; depends on `pcw_geometry` |
 | `pcw_skeleton` | Skeleton, bind pose, skin data, and humanoid hierarchy; depends on `pcw_humanoid` |
-| `pcw_export` | Static and skinned GLB export; depends on `pcw_geometry` and `pcw_skeleton` |
+| `pcw_animation` | Clips, interpolation, playback, blending, and humanoid demo clips; depends on `pcw_skeleton` |
+| `pcw_export` | Static, skinned, and animated GLB export; depends on `pcw_geometry`, `pcw_skeleton`, and `pcw_animation` |
 | `pcw` | Existing command-line application |
 | `pcw_generate_primitives` | Stage 1 demonstration |
-| `pcw_generate_humanoid` | Stage 2 and Stage 3 demonstration |
+| `pcw_generate_humanoid` | Stage 2 to Stage 4 demonstration |
+| `pcw_animate_humanoid` | Animation playback and export demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
 | `pcw_humanoid_tests` | Humanoid generation, validation, and export tests |
 | `pcw_skeleton_tests` | Skeleton, bind pose, association, and skinned export tests |
+| `pcw_animation_tests` | Interpolation, playback, blending, and animated export tests |
 
 ## Geometry API
 
-Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, and `src/export/`.
+Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, `src/animation/`, and `src/export/`.
 
 ### Mesh representation
 
@@ -136,6 +140,8 @@ GLB export flips V because glTF 2.0 texture space places `(0, 0)` at the upper l
 - One metallic-roughness material per `Material`
 
 `pcw::export_skinned_glb(skinned, path)` writes the same mesh data plus a joint hierarchy and skin. Static export is unchanged.
+
+`pcw::export_animated_glb(skinned, clips, path)` writes the skinned asset plus glTF animations.
 
 The writer uses vendored cgltf 1.15. Geometry headers do not include cgltf.
 
@@ -321,13 +327,81 @@ Mesh vertices stay in bind-pose model space. glTF ignores the transform of a ski
 ### Skeleton limitations
 
 - Binding is rigid. Neighbouring parts do not blend across a joint.
-- There is no animation playback, clip data, inverse kinematics, or facial rig.
 - The skeleton follows the current straight-elbow, straight-knee A-pose.
+
+## Animation
+
+`pcw_animation` stores clips and evaluates poses. It uses skeleton bone indices and the existing transform conventions. It does not generate geometry, write GLB files, or depend on a renderer. Humanoid demonstration clips look up bones by name, so another character can reuse them if it shares the same bone names.
+
+### Data structures
+
+- `AnimationClip` — name, duration, default looping flag, and channels
+- `AnimationChannel` — one bone index and one path: translation, rotation, or scale
+- Keyframes — time plus a `Vec3` or quaternion value
+- `PlaybackSettings` — looping and speed
+- `Pose` — one local transform per bone
+- `AnimationPlayer` — play, pause, stop, time advance, completion, and pose evaluation
+
+Clip data stays separate from the skeleton bind pose. Evaluation starts from `make_bind_pose` and never writes `Bone::local`, `global_bind`, or `inverse_bind`.
+
+### Interpolation
+
+- Translation and scale use linear interpolation.
+- Rotation uses quaternion SLERP.
+- SLERP flips a quaternion when needed so the interpolation takes the shortest path.
+- Times before the first key use the first key. Times after the last key use the last key.
+- A missing channel keeps the bind-pose local transform.
+
+### Playback and blending
+
+The player advances `time += delta * speed`. A looping clip wraps time into `[0, duration)`. A non-looping clip clamps to the end and reports completion. Pause freezes time. Stop returns the player to the bind pose.
+
+`blend_poses` crossfades two poses with a weight in `[0, 1]`. Translations and scales lerp. Rotations slerp. There is no animation state machine.
+
+Posed globals are computed as `parent_global * local` from the evaluated pose. Skinning uses `posed_global * inverse_bind`. At the bind pose this reconstructs the original vertices.
+
+### Demonstration clips
+
+| Clip | Duration | Loop | Motion |
+| --- | --- | --- | --- |
+| `idle` | 2.0 s | yes | Pelvis bob, chest breath scale and pitch, head yaw, slight arm sway |
+| `walk` | 1.0 s | yes | Alternating hip swing, knee bend, opposing arm swing, pelvis bob and twist |
+| `attack` | 1.2 s | no | Chest yaw, right-arm wind-up and forward strike, return to bind pose |
+
+These clips are system tests. They are not final character animation.
+
+### Rigid binding during animation
+
+The current rigid associations are sufficient for the first demonstrations: each part mesh is fully weighted to one bone, so a posed bone moves that part as a solid piece. The walk and attack clips can therefore show limb swing without a welded skin.
+
+Limitations of rigid part movement:
+
+- Neighbouring parts can separate or overlap at a joint when the angle becomes large.
+- A limb segment cannot bend internally. Knee and elbow motion comes from rotating the child part around the joint.
+- Joint overlap from Stage 2 can hide or exaggerate those gaps.
+- Skin weights already store up to four influences, so later smooth deformation can replace the current single-bone weights without changing the clip or pose format.
+
+### Animated GLB export
+
+`export_animated_glb` writes the skinned humanoid plus:
+
+- One glTF animation per clip, using the clip name
+- LINEAR samplers
+- Channels targeting bone translation, rotation, or scale
+- Input timelines whose first and last keys can support looping playback
+
+Static `export_glb` and unanimated `export_skinned_glb` remain available.
+
+### Animation limitations
+
+- There is no inverse kinematics, motion capture, physics, or facial animation.
+- Locomotion is a simple repeating pose cycle, not a foot-planting solver.
+- Rigid parts remain the only deformation method.
 
 ## Not implemented (future plans)
 
-1. Remaining **Stage 3** work: limb-length constraints, inverse kinematics, and procedural idle or walking poses
-2. **Stage 4 — Character construction**, including the Justiciar reconstruction
+1. Remaining articulated-movement work: limb-length constraints and inverse kinematics
+2. **Stage 4 — Character construction** in the original plan, including the Justiciar reconstruction
 3. **Stage 5 — AI artwork interpretation**
 4. **Stage 6 — Workshop interface**
 5. **Stage 7 — Expansion**

@@ -1,5 +1,6 @@
 #include "export/glb.hpp"
 
+#include "animation/animation.hpp"
 #include "geometry/validate.hpp"
 
 #include <cgltf_write.h>
@@ -48,15 +49,21 @@ void compute_position_bounds(const Mesh& mesh, float min_out[3], float max_out[3
 
 }  // namespace
 
-ExportResult export_skinned_glb(const SkinnedModel& skinned, const std::string& path) {
+ExportResult write_skinned_glb(const SkinnedModel& skinned, const std::vector<AnimationClip>& clips,
+                               const std::string& path) {
     const ValidationReport report = validate_model(skinned.model);
     if (!report.ok()) {
         return {false, "refusing to export invalid model: " + report.summary()};
     }
     try {
         validate_skinned_model(skinned);
+        for (const AnimationClip& clip : clips) {
+            validate_clip(clip, skinned.skeleton);
+        }
     } catch (const SkeletonError& error) {
         return {false, std::string("refusing to export invalid skeleton: ") + error.what()};
+    } catch (const AnimationError& error) {
+        return {false, std::string("refusing to export invalid animation: ") + error.what()};
     }
     if (path.empty()) {
         return {false, "export path is empty"};
@@ -67,8 +74,12 @@ ExportResult export_skinned_glb(const SkinnedModel& skinned, const std::string& 
     const std::size_t bone_count = skinned.skeleton.bones.size();
     const std::size_t views_per_mesh = 6;
     const std::size_t accessors_per_mesh = 6;
-    const std::size_t view_count = mesh_count * views_per_mesh + 1;
-    const std::size_t accessor_count = mesh_count * accessors_per_mesh + 1;
+    std::size_t animation_sampler_count = 0;
+    for (const AnimationClip& clip : clips) {
+        animation_sampler_count += clip.channels.size();
+    }
+    const std::size_t view_count = mesh_count * views_per_mesh + 1 + animation_sampler_count * 2;
+    const std::size_t accessor_count = mesh_count * accessors_per_mesh + 1 + animation_sampler_count * 2;
 
     std::vector<cgltf_buffer> buffers(1);
     std::vector<cgltf_buffer_view> views(view_count);
@@ -83,6 +94,11 @@ ExportResult export_skinned_glb(const SkinnedModel& skinned, const std::string& 
     std::vector<cgltf_node*> scene_nodes;
     std::vector<cgltf_scene> scenes(1);
     std::vector<cgltf_skin> skins(1);
+    std::vector<cgltf_animation> animations(clips.size());
+    std::vector<std::vector<cgltf_animation_sampler>> animation_samplers(clips.size());
+    std::vector<std::vector<cgltf_animation_channel>> animation_channels(clips.size());
+    std::vector<std::vector<float>> animation_times;
+    std::vector<std::vector<float>> animation_values;
     std::vector<char*> owned_strings;
 
     auto own = [&](const std::string& value) {
@@ -328,6 +344,104 @@ ExportResult export_skinned_glb(const SkinnedModel& skinned, const std::string& 
         scene_nodes.push_back(&mesh_node);
     }
 
+    std::size_t animation_resource = 0;
+    for (std::size_t clip_index = 0; clip_index < clips.size(); ++clip_index) {
+        const AnimationClip& clip = clips[clip_index];
+        animation_samplers[clip_index].resize(clip.channels.size());
+        animation_channels[clip_index].resize(clip.channels.size());
+        for (std::size_t channel_index = 0; channel_index < clip.channels.size(); ++channel_index) {
+            const AnimationChannel& channel = clip.channels[channel_index];
+            std::vector<float> times;
+            std::vector<float> values;
+            cgltf_type output_type = cgltf_type_vec3;
+            cgltf_animation_path_type path_type = cgltf_animation_path_type_translation;
+            if (channel.path == ChannelPath::Rotation) {
+                path_type = cgltf_animation_path_type_rotation;
+                output_type = cgltf_type_vec4;
+                times.reserve(channel.rotation_keys.size());
+                values.reserve(channel.rotation_keys.size() * 4);
+                for (const QuatKey& key : channel.rotation_keys) {
+                    const Quat rotation = quat_normalize(key.value);
+                    times.push_back(key.time);
+                    values.push_back(rotation.x);
+                    values.push_back(rotation.y);
+                    values.push_back(rotation.z);
+                    values.push_back(rotation.w);
+                }
+            } else {
+                path_type = channel.path == ChannelPath::Scale ? cgltf_animation_path_type_scale
+                                                              : cgltf_animation_path_type_translation;
+                times.reserve(channel.vec3_keys.size());
+                values.reserve(channel.vec3_keys.size() * 3);
+                for (const Vec3Key& key : channel.vec3_keys) {
+                    times.push_back(key.time);
+                    values.push_back(key.value.x);
+                    values.push_back(key.value.y);
+                    values.push_back(key.value.z);
+                }
+            }
+
+            animation_times.push_back(std::move(times));
+            animation_values.push_back(std::move(values));
+            const std::vector<float>& stored_times = animation_times.back();
+            const std::vector<float>& stored_values = animation_values.back();
+
+            const std::size_t time_view = mesh_count * views_per_mesh + 1 + animation_resource * 2;
+            const std::size_t value_view = time_view + 1;
+            const std::size_t time_accessor = mesh_count * accessors_per_mesh + 1 + animation_resource * 2;
+            const std::size_t value_accessor = time_accessor + 1;
+            const std::size_t time_offset =
+                writer.append_aligned(stored_times.data(), stored_times.size() * sizeof(float));
+            const std::size_t value_offset =
+                writer.append_aligned(stored_values.data(), stored_values.size() * sizeof(float));
+
+            views[time_view] = {};
+            views[time_view].buffer = &buffers[0];
+            views[time_view].offset = time_offset;
+            views[time_view].size = stored_times.size() * sizeof(float);
+
+            views[value_view] = {};
+            views[value_view].buffer = &buffers[0];
+            views[value_view].offset = value_offset;
+            views[value_view].size = stored_values.size() * sizeof(float);
+
+            accessors[time_accessor] = {};
+            accessors[time_accessor].component_type = cgltf_component_type_r_32f;
+            accessors[time_accessor].type = cgltf_type_scalar;
+            accessors[time_accessor].count = stored_times.size();
+            accessors[time_accessor].buffer_view = &views[time_view];
+            accessors[time_accessor].has_min = 1;
+            accessors[time_accessor].has_max = 1;
+            accessors[time_accessor].min[0] = stored_times.front();
+            accessors[time_accessor].max[0] = stored_times.back();
+
+            accessors[value_accessor] = {};
+            accessors[value_accessor].component_type = cgltf_component_type_r_32f;
+            accessors[value_accessor].type = output_type;
+            accessors[value_accessor].count = stored_times.size();
+            accessors[value_accessor].buffer_view = &views[value_view];
+
+            animation_samplers[clip_index][channel_index] = {};
+            animation_samplers[clip_index][channel_index].input = &accessors[time_accessor];
+            animation_samplers[clip_index][channel_index].output = &accessors[value_accessor];
+            animation_samplers[clip_index][channel_index].interpolation = cgltf_interpolation_type_linear;
+
+            animation_channels[clip_index][channel_index] = {};
+            animation_channels[clip_index][channel_index].sampler = &animation_samplers[clip_index][channel_index];
+            animation_channels[clip_index][channel_index].target_node =
+                &nodes[static_cast<std::size_t>(channel.bone_index)];
+            animation_channels[clip_index][channel_index].target_path = path_type;
+            ++animation_resource;
+        }
+
+        animations[clip_index] = {};
+        animations[clip_index].name = own(clip.name);
+        animations[clip_index].samplers = animation_samplers[clip_index].data();
+        animations[clip_index].samplers_count = animation_samplers[clip_index].size();
+        animations[clip_index].channels = animation_channels[clip_index].data();
+        animations[clip_index].channels_count = animation_channels[clip_index].size();
+    }
+
     while (writer.bytes.size() % 4 != 0) {
         writer.bytes.push_back(0);
     }
@@ -361,6 +475,8 @@ ExportResult export_skinned_glb(const SkinnedModel& skinned, const std::string& 
     data.nodes_count = nodes.size();
     data.skins = skins.data();
     data.skins_count = skins.size();
+    data.animations = animations.empty() ? nullptr : animations.data();
+    data.animations_count = animations.size();
     data.scenes = scenes.data();
     data.scenes_count = scenes.size();
     data.scene = &scenes[0];
@@ -380,6 +496,18 @@ ExportResult export_skinned_glb(const SkinnedModel& skinned, const std::string& 
         return {false, "cgltf failed to write " + path};
     }
     return {true, {}};
+}
+
+ExportResult export_skinned_glb(const SkinnedModel& skinned, const std::string& path) {
+    return write_skinned_glb(skinned, {}, path);
+}
+
+ExportResult export_animated_glb(const SkinnedModel& skinned, const std::vector<AnimationClip>& clips,
+                                 const std::string& path) {
+    if (clips.empty()) {
+        return {false, "animated export requires at least one clip"};
+    }
+    return write_skinned_glb(skinned, clips, path);
 }
 
 }  // namespace pcw

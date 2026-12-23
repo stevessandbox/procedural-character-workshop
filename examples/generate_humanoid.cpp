@@ -1,12 +1,15 @@
+#include "animation/humanoid_clips.hpp"
 #include "export/glb.hpp"
 #include "geometry/validate.hpp"
 #include "humanoid/humanoid.hpp"
 #include "humanoid/params.hpp"
 #include "skeleton/humanoid_skeleton.hpp"
 
+#include <exception>
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -98,5 +101,23 @@ int main(int argc, char** argv) {
     const bool default_skinned = write_skinned_humanoid(defaults, output_dir / "humanoid_skinned.glb");
     const bool alternate_skinned =
         write_skinned_humanoid(alternate, output_dir / "humanoid_alternate_skinned.glb");
-    return default_static && alternate_static && default_skinned && alternate_skinned ? 0 : 1;
+
+    bool animated_ok = false;
+    try {
+        const pcw::SkinnedModel skinned = pcw::make_skinned_humanoid(defaults);
+        const std::vector<pcw::AnimationClip> clips = pcw::make_humanoid_demo_clips(skinned.skeleton);
+        const pcw::ExportResult exported =
+            pcw::export_animated_glb(skinned, clips, (output_dir / "humanoid_animated.glb").string());
+        if (!exported.ok) {
+            std::cerr << "Animated export failed: " << exported.error << '\n';
+        } else {
+            std::cout << "Wrote " << (output_dir / "humanoid_animated.glb").string() << " ("
+                      << clips.size() << " clips)\n";
+            animated_ok = true;
+        }
+    } catch (const std::exception& error) {
+        std::cerr << "Animated humanoid generation failed: " << error.what() << '\n';
+    }
+
+    return default_static && alternate_static && default_skinned && alternate_skinned && animated_ok ? 0 : 1;
 }

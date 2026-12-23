@@ -7,16 +7,16 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.4.0";
+    return "0.5.0";
 }
 
 const char* current_stage() {
-    return "Stage 3 - Skeleton and bind pose";
+    return "Stage 4 - Animation foundation";
 }
 
 const char* current_stage_summary() {
-    return "Reusable skeleton, humanoid bind pose, rigid mesh association, and skinned GLB export. "
-           "Animation playback, inverse kinematics, and later stages have not started.";
+    return "Reusable skeletal animation clips, playback, crossfade blending, and animated GLB export. "
+           "Inverse kinematics and later stages have not started.";
 }
 
 }  // namespace pcw
