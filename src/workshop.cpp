@@ -7,16 +7,16 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.9.0";
+    return "0.9.1";
 }
 
 const char* current_stage() {
-    return "Stage 8 - Weapon contact and two-handed grips";
+    return "Stage 9B.2 - Materials, binding, and attachments";
 }
 
 const char* current_stage_summary() {
-    return "Improved hand-to-weapon contact, reusable grip definitions, and two-handed weapon holds. "
-           "Later animation and interface stages have not started.";
+    return "Worn materials, per-mesh assignment, rigid plate binding, and forearm equipment attachments. "
+           "Justiciar generators have not started.";
 }
 
 }  // namespace pcw

@@ -50,4 +50,14 @@ MaterialLibrary make_default_material_library() {
     return library;
 }
 
+MaterialLibrary make_workshop_material_library() {
+    MaterialLibrary library = make_default_material_library();
+    library.add(make_surface_material("hair", {0.08f, 0.06f, 0.05f}, 0.00f, 0.82f));
+    library.add(make_surface_material("cloth_dark", {0.07f, 0.07f, 0.08f}, 0.00f, 0.86f));
+    library.add(make_surface_material("leather_dark", {0.10f, 0.08f, 0.07f}, 0.04f, 0.62f));
+    library.add(make_surface_material("steel_blackened", {0.12f, 0.12f, 0.13f}, 0.80f, 0.46f));
+    library.add(make_surface_material("gold_worn", {0.62f, 0.48f, 0.22f}, 0.88f, 0.36f));
+    return library;
+}
+
 }  // namespace pcw

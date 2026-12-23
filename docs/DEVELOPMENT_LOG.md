@@ -726,3 +726,102 @@ A temporary three.js viewer opened the Stage 8 assets:
 ### Next action
 
 Continue only when asked. The next useful step is richer weapon animation on this grip foundation, later locomotion, or the Justiciar reconstruction when that stage is requested. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 9B.1 Solace Justiciar reconstruction audit
+
+Inspected the current workshop against the supplied Justiciar three-view sheet and wrote `docs/JUSTICIAR_RECONSTRUCTION_PLAN.md`. No character code, generated assets, or original plan documents were changed.
+
+### Work completed
+
+- Mapped the sheet to reusable components: unhelmeted athletic warrior, mid-thigh asymmetric mantle, blackened layered plate, removable T-slit helm, left-arm round shield, right-hand arming sword, and gold chest cross.
+- Recorded that the workshop can already provide the body, 52-bone rig, assembly, skinning, attachments, one-handed sword grip, metallic-roughness materials, and GLB export.
+- Recorded the remaining gaps: inflated or primitive visible armour, category-wide `metal` assignment, automatic body weights on plates, and missing generators for the mantle, layered plate, enclosed helmet, round shield, chest emblem, hair, and beard.
+- Recommended Milestone 9B.2 as the first implementation step.
+
+### Next action
+
+Start Milestone 9B.2 only when asked.
+
+## 2026-12-23 — Stage 9B.2 materials, binding, and attachments
+
+Made assembly able to host later Justiciar pieces. Helmet, shield, plate, mantle, hair, and beard generators were not started.
+
+### Work completed
+
+- Added `make_workshop_material_library()` with `hair`, `cloth_dark`, `leather_dark`, `steel_blackened`, and `gold_worn`, while keeping the default `skin`, `cloth`, `leather`, `metal`, and `dark_metal` names.
+- Assigned assembled materials by mesh name instead of painting every armour mesh as `metal`.
+- Added rigid-versus-skinned binding. Plate pieces bind to one bone with weight 1. Body, clothing, gloves, and later gauntlets stay skinned.
+- Added `left_forearm`, `right_forearm`, and `chest_front` attachment points. Confirmed that `head` and `left_forearm` can carry equipment.
+- Kept the modular warrior on `cloth`, `leather`, and `metal`. Its chest plate and pauldrons now bind rigidly, while the tunic stays skinned.
+- Added character tests and documentation updates.
+
+### Architecture notes
+
+`pcw_character` now includes a small name-based binding table. Assembly still places equipment by attachment transform and skins it rigidly to the attachment bone. The modular warrior library now also carries the unused worn materials so later pieces can request them without a second library swap.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+build\pcw_demonstrate_grips.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.9.1
+Stage: Stage 9B.2 - Materials, binding, and attachments
+Worn materials, per-mesh assignment, rigid plate binding, and forearm equipment attachments. Justiciar generators have not started.
+```
+
+CTest:
+
+```text
+1/10 Test  #1: foundation .......................   Passed    0.22 sec
+2/10 Test  #2: geometry .........................   Passed    0.27 sec
+3/10 Test  #3: export ...........................   Passed    0.30 sec
+4/10 Test  #4: humanoid .........................   Passed    0.27 sec
+5/10 Test  #5: skeleton .........................   Passed    0.33 sec
+6/10 Test  #6: animation ........................   Passed    0.28 sec
+7/10 Test  #7: skinning .........................   Passed    0.27 sec
+8/10 Test  #8: character ........................   Passed    0.29 sec
+9/10 Test  #9: ik ...............................   Passed    0.27 sec
+10/10 Test #10: grips ............................   Passed    0.31 sec
+100% tests passed, 0 tests failed out of 10
+```
+
+The character tests cover the worn-material library, name-based assignment, rigid plate binding, skinned tunic weights, warrior cloth and metal materials, forearm and head attachments, dummy equipment on those points, and an existing helmet mesh bound rigidly to the head with `steel_blackened`.
+
+Regenerated samples:
+
+- `modular_warrior.glb`
+- `modular_warrior_ik.glb`
+- `modular_warrior_grip.glb`
+- `modular_warrior_grip_existing.glb`
+- `modular_warrior_grips.glb`
+- `modular_warrior_two_handed.glb`
+- `modular_warrior_two_handed_move.glb`
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for those files.
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Visible armour is still the Stage 6 primitive set. Layered plate, helmet, shield, mantle, hair, and beard generators have not started.
+- Worn materials are available, but the modular warrior still uses the original cloth, leather, and metal names.
+- Textures, cloth simulation, extra mantle bones, and facial animation remain later work.
+
+### Next action
+
+Continue only when asked. The next reconstruction step is Milestone 9B.3: hard-surface equipment generators for the helmet, shield, sword furniture, and chest emblem. Do not add AI interpretation or a workshop UI unless that later stage is requested.

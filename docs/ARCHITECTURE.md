@@ -9,8 +9,8 @@ The workshop is intended as a modular, engine-independent pipeline.
 | Component | Planned responsibility | Status |
 | --- | --- | --- |
 | Geometry core | Mesh construction and validation: vertices, faces, normals, UVs, primitives, custom shapes, and mesh operations. | Implemented, including Stage 2 humanoid parts |
-| Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Reusable metallic-roughness materials and UVs implemented. Textures remain future work |
-| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, finger bones, rigid association, automatic weights, linear blend skinning, attachment points, and basic joint limits implemented |
+| Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Reusable metallic-roughness materials, worn reconstruction materials, per-mesh assignment, and UVs implemented. Textures remain future work |
+| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, finger bones, rigid association, automatic weights, linear blend skinning, rigid plate binding, attachment points, and basic joint limits implemented |
 | Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, crossfade blending, named hand-pose application, two-bone IK, weapon-grip solving, and two-handed holds implemented |
 | AI artwork interpreter | Analyses sprites and references and produces structured character descriptions and parameter proposals. | Future |
 | Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static, skinned, animated, and assembled-character GLB export implemented |
@@ -36,7 +36,7 @@ src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
-src/character/    materials, clothing, armour, attachments, equipment, poses, assembly, and grip solving
+src/character/    materials, binding, clothing, armour, attachments, equipment, poses, assembly, and grip solving
 src/ik/           two-bone IK, joint constraints, and humanoid chain definitions
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
@@ -71,7 +71,7 @@ CMake targets:
 | `pcw_skeleton_tests` | Skeleton, bind pose, association, and skinned export tests |
 | `pcw_animation_tests` | Interpolation, playback, blending, and animated export tests |
 | `pcw_skinning_tests` | Deformable geometry, weights, skinning, and animated export tests |
-| `pcw_character_tests` | Hands, clothing, armour, attachments, materials, assembly, and GLB export tests |
+| `pcw_character_tests` | Hands, clothing, armour, attachments, materials, binding, assembly, and GLB export tests |
 | `pcw_ik_tests` | Two-bone IK, constraints, hand poses, weapon grip, animation composition, and GLB export tests |
 | `pcw_grip_tests` | Palm orientation, left and right grips, two-handed alignment, reach limits, animation maintenance, and GLB export tests |
 
@@ -516,17 +516,21 @@ Garment geometry stays separate from the body. Each garment is skinned with the 
 
 ### Armour
 
-`make_armour` builds optional independent pieces: helmet, chest plate, pauldrons, vambraces, and greaves. Dimensions come from body proportions plus simple thickness and scale parameters. Pieces are attached by being generated in body space and skinned to the same skeleton. No faction or character identity is hardcoded.
+`make_armour` builds optional independent pieces: helmet, chest plate, pauldrons, vambraces, and greaves. Dimensions come from body proportions plus simple thickness and scale parameters. Pieces are generated in body space. Assembly then binds plate meshes rigidly to one bone, while body, clothing, gloves, and later gauntlets stay skinned. No faction or character identity is hardcoded.
 
 ### Attachment points and equipment
 
-`make_humanoid_attachment_points` defines `right_hand`, `left_hand`, `back`, `belt`, and `head`. Each point stores a bone name and a local transform. The world matrix is `bone_global * local_offset`. Hand attachments sit slightly along the hand and into the palm, so a held handle can be wrapped by the fingers.
+`make_humanoid_attachment_points` defines `right_hand`, `left_hand`, `back`, `belt`, `head`, `left_forearm`, `right_forearm`, and `chest_front`. Each point stores a bone name and a local transform. The world matrix is `bone_global * local_offset`. Hand attachments sit slightly along the hand and into the palm, so a held handle can be wrapped by the fingers. Forearm points sit along the elbow-to-wrist axis and outside the arm, so a carried shield does not use the palm grip. `chest_front` is available for later emblem or breastplate equipment. The existing `head` point can carry equipment.
 
 Equipment meshes stay in attachment local space until assembly. The demonstration sword uses a grip centre at the origin and a blade along local `+Y`, matching the hand-bone axis. `make_sword_grip` stores that grip centre, axis, radius, and length. `make_sword_secondary_grip` stores a second handle reference toward the pommel for two-handed swords. After placement, equipment is rigidly skinned to the attachment bone.
 
 ### Materials
 
-`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. Assembly assigns those materials to body, garment, armour, and equipment meshes. GLB export already writes metallic-roughness factors. Textures remain a later capability.
+`MaterialLibrary` stores named metallic-roughness materials: base colour, metallic factor, and roughness factor. The default library contains `skin`, `cloth`, `leather`, `metal`, and `dark_metal`. `make_workshop_material_library` adds `hair`, `cloth_dark`, `leather_dark`, `steel_blackened`, and `gold_worn`. Assembly assigns materials by mesh name rather than by clothing or armour category. The modular warrior still maps tunic and trousers to `cloth`, boots and belt to `leather`, and its simple armour to `metal`. Later reconstruction pieces can request the worn names. Missing material names fail assembly. GLB export already writes metallic-roughness factors. Textures remain a later capability.
+
+### Binding
+
+`bind_target_for_mesh` chooses how an assembled mesh follows the skeleton. Body, clothing, mantle, hair, beard, gloves, and gauntlets use automatic skin weights. Plate pieces, including the current chest plate, pauldrons, vambraces, greaves, and helmet, bind rigidly to one bone with weight 1. Equipment continues to bind rigidly to its attachment bone.
 
 ### Demonstration warrior
 
@@ -539,7 +543,8 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 - Clothing is inflated body geometry, not simulated cloth.
 - Armour is a small set of primitive or inflated shapes.
 - The assembled export stays in the bind pose. Named hand poses and IK are applied later to a copied pose.
-- There is no facial anatomy, texture painting, or character-specific reconstruction.
+- Helmet, shield, layered plate, mantle, hair, and beard generators are not implemented yet.
+- There is no facial anatomy, texture painting, or assembled Justiciar character.
 
 ## Inverse kinematics and weapon handling
 
@@ -637,7 +642,7 @@ Animation clips and bind-pose data are not written.
 
 ## Not implemented (future plans)
 
-1. Justiciar reconstruction and other character-specific visual identity work from the original plan
+1. Justiciar generators and assembled reconstruction, after the Stage 9B.2 materials, binding, and attachment path
 2. **Stage 5 — AI artwork interpretation** in the original plan
 3. **Stage 6 — Workshop interface** in the original plan
 4. **Stage 7 — Expansion**

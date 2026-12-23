@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 8 — Weapon contact and two-handed grips**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, and foundational two-handed weapon holds. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 9B.2 — Materials, binding, and attachments**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, a reusable IK and weapon-grip path, foundational two-handed weapon holds, and the assembly path needed for later Justiciar reconstruction. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
 See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 8 — Weapon contact and two-handed grips**
+**Stage 9B.2 — Materials, binding, and attachments**
 
 Implemented now:
 
@@ -35,6 +35,8 @@ Implemented now:
 - Applied hand poses and a reusable weapon-grip solve that keeps the existing attachment points
 - Parameterised palm alignment, finger wrap, and reusable one-handed and two-handed sword grip definitions
 - Two-handed grip solving that treats the weapon as the shared object held by both hands
+- Worn reconstruction materials, per-mesh material assignment, and rigid plate binding
+- Forearm and chest attachment points for later shield and emblem equipment
 - Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, IK weapon handling, and two-handed grips
 
 ## Prerequisites
@@ -167,7 +169,7 @@ build/pcw_generate_character
 
 By default it writes `assets/generated/modular_warrior.glb`: a deformable humanoid with articulated hands, tunic, trousers, boots, gloves, belt, chest and shoulder armour, and a sword placed on the right-hand attachment point.
 
-An optional output directory can be passed as the first argument. Clothing, armour, and equipment remain separate meshes. Garments and armour receive the same automatic skin weights as the body. Equipment is placed by attachment transforms and bound rigidly to the attachment bone.
+An optional output directory can be passed as the first argument. Clothing, armour, and equipment remain separate meshes. Garments stay skinned with automatic body weights. Plate pieces bind rigidly to one bone. Materials are assigned per mesh name. Equipment is placed by attachment transforms and bound rigidly to the attachment bone. The modular warrior still uses `cloth` and `metal`.
 
 ## Demonstrate inverse kinematics and weapon handling
 
@@ -218,6 +220,7 @@ procedural-character-workshop/
     PROJECT_PLAN.md
     ARCHITECTURE.md
     DEVELOPMENT_LOG.md
+    JUSTICIAR_RECONSTRUCTION_PLAN.md
   src/
     main.cpp
     geometry/
@@ -247,5 +250,6 @@ procedural-character-workshop/
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) — vision, principles, architecture, and seven-stage roadmap
 - [docs/PROJECT_PLAN.docx](docs/PROJECT_PLAN.docx) — original plan document
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, skinning, character construction, IK, weapon contact, and export architecture, plus future plans
+- [docs/JUSTICIAR_RECONSTRUCTION_PLAN.md](docs/JUSTICIAR_RECONSTRUCTION_PLAN.md) — Stage 9B.1 reconstruction audit and later Justiciar milestones
 - [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) — milestone notes, build results, and outstanding issues
 - [third_party/README.md](third_party/README.md) — vendored dependency notes

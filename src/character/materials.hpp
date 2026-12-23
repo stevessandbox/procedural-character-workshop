@@ -22,4 +22,7 @@ private:
 Material make_surface_material(const std::string& name, Vec3 color, float metallic, float roughness);
 MaterialLibrary make_default_material_library();
 
+// Default library plus worn steel, muted gold, dark cloth, dark leather, and hair.
+MaterialLibrary make_workshop_material_library();
+
 }  // namespace pcw

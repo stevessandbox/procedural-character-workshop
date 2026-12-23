@@ -1,5 +1,6 @@
 #include "character/assembly.hpp"
 
+#include "character/binding.hpp"
 #include "character/mesh_ops.hpp"
 #include "geometry/validate.hpp"
 #include "humanoid/deformable.hpp"
@@ -94,7 +95,7 @@ std::vector<Mat4> bind_globals(const Skeleton& skeleton) {
 CharacterSpec make_default_character_spec() {
     CharacterSpec spec;
     spec.hands = hand_params_from_humanoid(spec.body);
-    spec.materials = make_default_material_library();
+    spec.materials = make_workshop_material_library();
     spec.attachments = make_humanoid_attachment_points();
     spec.clothing.tunic = false;
     spec.clothing.trousers = false;
@@ -127,7 +128,7 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
     assembled.spec = spec;
     assembled.attachments = spec.attachments.empty() ? make_humanoid_attachment_points() : spec.attachments;
 
-    MaterialLibrary materials = spec.materials.materials().empty() ? make_default_material_library() : spec.materials;
+    MaterialLibrary materials = spec.materials.materials().empty() ? make_workshop_material_library() : spec.materials;
 
     Model model = make_deformable_humanoid(spec.body);
     model.name = spec.name;
@@ -147,24 +148,15 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
         assign_material(model, "hand_right", skin);
     }
 
-    const int cloth = material_index(materials, "cloth");
-    const int leather = material_index(materials, "leather");
-    const int metal = material_index(materials, "metal");
-
     Model garments = make_clothing(spec.body, spec.hands, spec.clothing);
     for (Mesh& mesh : garments.meshes) {
-        if (mesh.name.find("boot") != std::string::npos || mesh.name == "belt" ||
-            mesh.name.find("glove") != std::string::npos) {
-            mesh.material_index = static_cast<std::uint32_t>(leather);
-        } else {
-            mesh.material_index = static_cast<std::uint32_t>(cloth);
-        }
+        mesh.material_index = static_cast<std::uint32_t>(material_index(materials, material_name_for_mesh(mesh.name)));
         model.meshes.push_back(std::move(mesh));
     }
 
     Model armour = make_armour(spec.body, spec.armour);
     for (Mesh& mesh : armour.meshes) {
-        mesh.material_index = static_cast<std::uint32_t>(metal);
+        mesh.material_index = static_cast<std::uint32_t>(material_index(materials, material_name_for_mesh(mesh.name)));
         model.meshes.push_back(std::move(mesh));
     }
 
@@ -217,7 +209,13 @@ AssembledCharacter assemble_character(const CharacterSpec& spec) {
             assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, point->bone));
             continue;
         }
-        const bool hand_like = mesh.name.find("hand") != std::string::npos || mesh.name.find("glove") != std::string::npos;
+        const MeshBindTarget bind = bind_target_for_mesh(mesh.name);
+        if (bind.mode == MeshBindMode::RigidToBone) {
+            assembled.skinned.skins.push_back(rigid_skin(mesh, assembled.skinned.skeleton, bind.bone));
+            continue;
+        }
+        const bool hand_like = mesh.name.find("hand") != std::string::npos || mesh.name.find("glove") != std::string::npos ||
+                               mesh.name.find("gauntlet") != std::string::npos;
         assembled.skinned.skins.push_back(
             skin_mesh(mesh, assembled.skinned.skeleton, hand_like ? hand_weights : body_weights));
     }

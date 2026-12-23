@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.9.0
+    VERSION 0.9.1
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -120,6 +120,7 @@ add_library(pcw_character
     src/character/clothing.cpp
     src/character/armour.cpp
     src/character/attachments.cpp
+    src/character/binding.cpp
     src/character/equipment.cpp
     src/character/grips.cpp
     src/character/assembly.cpp

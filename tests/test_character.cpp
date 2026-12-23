@@ -2,10 +2,12 @@
 #include "character/armour.hpp"
 #include "character/assembly.hpp"
 #include "character/attachments.hpp"
+#include "character/binding.hpp"
 #include "character/clothing.hpp"
 #include "character/equipment.hpp"
 #include "character/materials.hpp"
 #include "character/poses.hpp"
+#include "geometry/primitives.hpp"
 #include "export/glb.hpp"
 #include "geometry/validate.hpp"
 #include "humanoid/hands.hpp"
@@ -155,8 +157,11 @@ int main() {
                     pcw::find_attachment(attachments, "left_hand") != nullptr &&
                     pcw::find_attachment(attachments, "back") != nullptr &&
                     pcw::find_attachment(attachments, "belt") != nullptr &&
-                    pcw::find_attachment(attachments, "head") != nullptr,
-                "humanoid attachment points include hands, back, belt, and head");
+                    pcw::find_attachment(attachments, "head") != nullptr &&
+                    pcw::find_attachment(attachments, "left_forearm") != nullptr &&
+                    pcw::find_attachment(attachments, "right_forearm") != nullptr &&
+                    pcw::find_attachment(attachments, "chest_front") != nullptr,
+                "humanoid attachment points include hands, back, belt, head, forearms, and chest");
     std::vector<pcw::Mat4> globals;
     for (const pcw::Bone& bone : articulated.bones) {
         globals.push_back(bone.global_bind);
@@ -174,6 +179,21 @@ int main() {
                     library.find("metal") >= 0,
                 "default material library contains skin, cloth, leather, and metal");
     expect_true(library.get(library.find("metal")).metallic > 0.7f, "metal material stores a metallic factor");
+    const pcw::MaterialLibrary workshop = pcw::make_workshop_material_library();
+    expect_true(workshop.find("steel_blackened") >= 0 && workshop.find("gold_worn") >= 0 &&
+                    workshop.find("cloth_dark") >= 0 && workshop.find("leather_dark") >= 0 && workshop.find("hair") >= 0,
+                "workshop material library contains the worn reconstruction materials");
+    expect_true(workshop.get(workshop.find("steel_blackened")).metallic > 0.7f &&
+                    workshop.get(workshop.find("gold_worn")).metallic > 0.8f,
+                "worn steel and gold keep metallic factors");
+    expect_true(pcw::material_name_for_mesh("tunic") == "cloth" && pcw::material_name_for_mesh("chest_armour") == "metal" &&
+                    pcw::material_name_for_mesh("breastplate") == "steel_blackened" &&
+                    pcw::material_name_for_mesh("chest_emblem") == "gold_worn",
+                "mesh material assignment is name-based rather than category-wide");
+    expect_true(pcw::bind_target_for_mesh("chest_armour").mode == pcw::MeshBindMode::RigidToBone &&
+                    pcw::bind_target_for_mesh("chest_armour").bone == "chest" &&
+                    pcw::bind_target_for_mesh("tunic").mode == pcw::MeshBindMode::SkinnedAuto,
+                "plate meshes bind rigidly while clothing stays skinned");
 
     const pcw::Mesh sword = pcw::make_sword_mesh();
     expect_true(pcw::validate_mesh(sword).ok(), "sword mesh validates");
@@ -220,10 +240,134 @@ int main() {
     const pcw::Mesh* sword_mesh = find_mesh(warrior.skinned.model, "sword");
     expect_true(tunic != nullptr && warrior.skinned.model.materials[tunic->material_index].name == "cloth",
                 "tunic uses the cloth material");
+    bool tunic_skinned = tunic != nullptr;
+    if (tunic != nullptr) {
+        for (std::size_t mesh_index = 0; mesh_index < warrior.skinned.model.meshes.size(); ++mesh_index) {
+            if (warrior.skinned.model.meshes[mesh_index].name != "tunic") {
+                continue;
+            }
+            int influenced_bones = 0;
+            std::vector<char> seen(warrior.skinned.skeleton.bones.size(), 0);
+            for (const pcw::SkinInfluence& influence : warrior.skinned.skins[mesh_index].vertices) {
+                for (int i = 0; i < 4; ++i) {
+                    if (influence.weights[i] > 0.05f && seen[influence.joints[i]] == 0) {
+                        seen[influence.joints[i]] = 1;
+                        ++influenced_bones;
+                    }
+                }
+            }
+            tunic_skinned = influenced_bones > 1;
+        }
+    }
+    expect_true(tunic_skinned, "tunic stays skinned across more than one bone");
     expect_true(sword_mesh != nullptr && warrior.skinned.model.materials[sword_mesh->material_index].name == "metal",
                 "sword uses the metal material");
     expect_true(sword_mesh != nullptr && mesh_has_vertex_near(*sword_mesh, grip_position, 0.20f),
                 "sword is placed at the right-hand grip reference");
+
+    const pcw::Mesh* chest_armour = find_mesh(warrior.skinned.model, "chest_armour");
+    const pcw::Mesh* pauldron = find_mesh(warrior.skinned.model, "pauldron_left");
+    bool chest_rigid = chest_armour != nullptr;
+    bool pauldron_rigid = pauldron != nullptr;
+    const int chest_bone = pcw::find_bone(warrior.skinned.skeleton, "chest");
+    const int shoulder_bone = pcw::find_bone(warrior.skinned.skeleton, "shoulder_left");
+    for (std::size_t mesh_index = 0; mesh_index < warrior.skinned.model.meshes.size(); ++mesh_index) {
+        const pcw::MeshSkin& skin = warrior.skinned.skins[mesh_index];
+        if (warrior.skinned.model.meshes[mesh_index].name == "chest_armour") {
+            for (const pcw::SkinInfluence& influence : skin.vertices) {
+                if (influence.joints[0] != chest_bone || influence.weights[0] < 0.999f) {
+                    chest_rigid = false;
+                }
+            }
+        }
+        if (warrior.skinned.model.meshes[mesh_index].name == "pauldron_left") {
+            for (const pcw::SkinInfluence& influence : skin.vertices) {
+                if (influence.joints[0] != shoulder_bone || influence.weights[0] < 0.999f) {
+                    pauldron_rigid = false;
+                }
+            }
+        }
+    }
+    expect_true(chest_armour != nullptr && warrior.skinned.model.materials[chest_armour->material_index].name == "metal",
+                "warrior chest armour keeps the metal material");
+    expect_true(chest_rigid && pauldron_rigid, "warrior chest armour and pauldron bind rigidly to one bone");
+
+    const pcw::AttachmentPoint* left_forearm = pcw::find_attachment(warrior.attachments, "left_forearm");
+    const pcw::AttachmentPoint* head_point = pcw::find_attachment(warrior.attachments, "head");
+    std::vector<pcw::Mat4> warrior_globals;
+    for (const pcw::Bone& bone : warrior.skinned.skeleton.bones) {
+        warrior_globals.push_back(bone.global_bind);
+    }
+    const pcw::Mat4 forearm_world = pcw::attachment_world_matrix(warrior.skinned.skeleton, warrior_globals, *left_forearm);
+    const pcw::Vec3 forearm_position{forearm_world.m[12], forearm_world.m[13], forearm_world.m[14]};
+    const pcw::Vec3 elbow_left = pcw::bone_bind_position(
+        warrior.skinned.skeleton.bones[static_cast<std::size_t>(pcw::find_bone(warrior.skinned.skeleton, "elbow_left"))]);
+    expect_true(pcw::is_finite(forearm_position) && forearm_position.x > elbow_left.x,
+                "left-forearm attachment sits outside the left elbow");
+    const pcw::Mat4 head_world = pcw::attachment_world_matrix(warrior.skinned.skeleton, warrior_globals, *head_point);
+    const pcw::Vec3 head_attach{head_world.m[12], head_world.m[13], head_world.m[14]};
+    expect_true(pcw::is_finite(head_attach), "head attachment produces a finite world transform");
+
+    pcw::CharacterSpec equipped = pcw::make_modular_warrior_spec();
+    pcw::CubeParams token;
+    token.size = {0.04f, 0.04f, 0.04f};
+    token.name = "head_token";
+    pcw::EquipmentItem head_item;
+    head_item.name = "head_token";
+    head_item.attachment = "head";
+    head_item.mesh = pcw::make_cube(token);
+    head_item.material = "metal";
+    equipped.equipment.push_back(head_item);
+    token.name = "forearm_token";
+    pcw::EquipmentItem forearm_item;
+    forearm_item.name = "forearm_token";
+    forearm_item.attachment = "left_forearm";
+    forearm_item.mesh = pcw::make_cube(token);
+    forearm_item.material = "steel_blackened";
+    equipped.equipment.push_back(forearm_item);
+    const pcw::AssembledCharacter carried = pcw::assemble_character(equipped);
+    const pcw::Mesh* head_mesh = find_mesh(carried.skinned.model, "head_token");
+    const pcw::Mesh* forearm_mesh = find_mesh(carried.skinned.model, "forearm_token");
+    expect_true(head_mesh != nullptr && forearm_mesh != nullptr, "head and left-forearm attachments can carry equipment");
+    bool head_bound = false;
+    bool forearm_bound = false;
+    const int head_bone = pcw::find_bone(carried.skinned.skeleton, "head");
+    const int elbow_bone = pcw::find_bone(carried.skinned.skeleton, "elbow_left");
+    for (std::size_t mesh_index = 0; mesh_index < carried.skinned.model.meshes.size(); ++mesh_index) {
+        if (carried.skinned.model.meshes[mesh_index].name == "head_token") {
+            head_bound = carried.skinned.skins[mesh_index].bone_index == head_bone &&
+                         carried.skinned.skins[mesh_index].vertices.front().weights[0] > 0.999f;
+        }
+        if (carried.skinned.model.meshes[mesh_index].name == "forearm_token") {
+            forearm_bound = carried.skinned.skins[mesh_index].bone_index == elbow_bone &&
+                            carried.skinned.model.materials[carried.skinned.model.meshes[mesh_index].material_index].name ==
+                                "steel_blackened";
+        }
+    }
+    expect_true(head_bound, "head equipment binds rigidly to the head bone");
+    expect_true(forearm_bound, "left-forearm equipment binds rigidly and keeps its material");
+
+    pcw::CharacterSpec helmed = pcw::make_default_character_spec();
+    helmed.armour.helmet = true;
+    const pcw::AssembledCharacter helmeted = pcw::assemble_character(helmed);
+    const pcw::Mesh* helmet_mesh = find_mesh(helmeted.skinned.model, "helmet");
+    bool helmet_bound = helmet_mesh != nullptr &&
+                        helmeted.skinned.model.materials[helmet_mesh->material_index].name == "steel_blackened";
+    const int helmet_head_bone = pcw::find_bone(helmeted.skinned.skeleton, "head");
+    if (helmet_mesh != nullptr) {
+        for (std::size_t mesh_index = 0; mesh_index < helmeted.skinned.model.meshes.size(); ++mesh_index) {
+            if (helmeted.skinned.model.meshes[mesh_index].name != "helmet") {
+                continue;
+            }
+            helmet_bound = helmet_bound && helmeted.skinned.skins[mesh_index].bone_index == helmet_head_bone;
+            for (const pcw::SkinInfluence& influence : helmeted.skinned.skins[mesh_index].vertices) {
+                if (influence.joints[0] != helmet_head_bone || influence.weights[0] < 0.999f) {
+                    helmet_bound = false;
+                }
+            }
+        }
+    }
+    expect_true(helmet_bound, "existing helmet mesh can use worn steel and bind rigidly to the head");
 
     const std::filesystem::path path = std::filesystem::temp_directory_path() / "pcw_stage6_warrior.glb";
     const pcw::ExportResult exported = pcw::export_skinned_glb(warrior.skinned, path.string());

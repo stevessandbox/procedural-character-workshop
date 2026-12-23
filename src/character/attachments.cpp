@@ -38,6 +38,26 @@ std::vector<AttachmentPoint> make_humanoid_attachment_points() {
     head.local.translation = {0.0f, 0.08f, 0.0f};
     points.push_back(head);
 
+    // Forearm points sit along the elbow-to-wrist axis and outside the arm, so a
+    // carried shield does not use the palm grip.
+    AttachmentPoint left_forearm;
+    left_forearm.name = "left_forearm";
+    left_forearm.bone = "elbow_left";
+    left_forearm.local.translation = {0.055f, 0.11f, 0.0f};
+    points.push_back(left_forearm);
+
+    AttachmentPoint right_forearm;
+    right_forearm.name = "right_forearm";
+    right_forearm.bone = "elbow_right";
+    right_forearm.local.translation = {-0.055f, 0.11f, 0.0f};
+    points.push_back(right_forearm);
+
+    AttachmentPoint chest_front;
+    chest_front.name = "chest_front";
+    chest_front.bone = "chest";
+    chest_front.local.translation = {0.0f, 0.02f, 0.14f};
+    points.push_back(chest_front);
+
     return points;
 }
 
