@@ -118,6 +118,14 @@ inline Vec3 mat4_transform_point(const Mat4& m, Vec3 p) {
     };
 }
 
+inline Vec3 mat4_translation(const Mat4& m) {
+    return {m.m[12], m.m[13], m.m[14]};
+}
+
+inline Vec3 mat4_axis(const Mat4& m, int axis) {
+    return {m.m[axis * 4 + 0], m.m[axis * 4 + 1], m.m[axis * 4 + 2]};
+}
+
 inline Mat4 mat4_from_trs(const Transform& transform) {
     const Quat q = quat_normalize(transform.rotation);
     const float xx = q.x * q.x;
@@ -222,6 +230,29 @@ inline Quat quat_from_basis(Vec3 x, Vec3 y, Vec3 z) {
         q.z = 0.25f * s;
     }
     return quat_normalize(q);
+}
+
+inline Quat quat_from_mat4(const Mat4& m) {
+    return quat_from_basis(normalize(mat4_axis(m, 0)), normalize(mat4_axis(m, 1)), normalize(mat4_axis(m, 2)));
+}
+
+// Shortest rotation that takes `from` onto `to`.
+inline Quat quat_from_to(Vec3 from, Vec3 to) {
+    from = normalize(from);
+    to = normalize(to);
+    const float d = dot(from, to);
+    if (d > 0.999999f) {
+        return {};
+    }
+    if (d < -0.999999f) {
+        Vec3 axis = cross({1.0f, 0.0f, 0.0f}, from);
+        if (length(axis) <= 1.0e-4f) {
+            axis = cross({0.0f, 1.0f, 0.0f}, from);
+        }
+        return quat_from_axis_angle(axis, 3.14159265358979323846f);
+    }
+    const Vec3 axis = cross(from, to);
+    return quat_normalize({axis.x, axis.y, axis.z, 1.0f + d});
 }
 
 // Builds a rotation whose local +Y axis follows `direction`.

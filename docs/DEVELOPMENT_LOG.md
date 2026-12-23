@@ -538,3 +538,97 @@ A temporary three.js viewer opened the assembled warrior:
 ### Next action
 
 Continue only when asked. The next useful construction step is tighter garment and armour fitting, or later IK for weapon grips. Do not add AI interpretation or a workshop UI unless that later stage is requested.
+
+## 2026-12-23 — Stage 7 inverse kinematics and weapon handling
+
+Added a reusable inverse kinematics system and a weapon-grip workflow. The Justiciar was not built as a hardcoded special case. Full-body motion capture, physics, foot planting, procedural walking, two-handed weapon animation, facial animation, AI interpretation, and the workshop interface were not started.
+
+### Work completed
+
+- Inspected the Stage 6 skeleton, animation pose path, hand poses, attachments, and modular warrior.
+- Added `pcw_ik` with a two-bone solver, pole targets, reach clamping, and basic joint limits.
+- Added humanoid arm and leg chain builders that look up bones by name.
+- Applied the existing named hand poses to finger bones, curling toward the palm.
+- Seated the hand attachments in the palm so a held handle can be wrapped.
+- Added `solve_weapon_grip`, which reads a weapon grip reference, solves the supporting arm, applies a grip pose, and leaves the attachment system in place.
+- Added IK tests, a modular-warrior demonstration, and documentation updates. The original project plan documents were left unchanged.
+
+### IK, constraints, and grip
+
+The two-bone solver uses the law of cosines and a pole projected onto the reach plane. Unreachable targets are clamped, and near-full extension stays finite. Arm chains use shoulder, elbow, and wrist. Leg chains use hip, knee, and ankle. Shoulder and hip swing limits, plus elbow and knee hinge limits, keep the bends from reversing. IK writes a copied pose only. Animation clips and bind-pose data stay unchanged, and a chain can be disabled.
+
+Hand attachments now sit in the palm. The grip solver places the weapon grip on a target, aligns the grip axis, and applies the grip pose. The sword remains rigidly skinned to the attachment bone, so it follows the hand.
+
+### Build and test commands
+
+```text
+cmake -E rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build\pcw.exe
+build\pcw_generate_primitives.exe assets\generated
+build\pcw_generate_humanoid.exe assets\generated
+build\pcw_animate_humanoid.exe assets\generated
+build\pcw_generate_character.exe assets\generated
+build\pcw_demonstrate_ik.exe assets\generated
+```
+
+### Actual results
+
+A clean Ninja build from a deleted `build/` directory succeeded with MSVC 19.44.35221.0.
+
+Application output:
+
+```text
+Procedural Character Workshop
+Version: 0.8.0
+Stage: Stage 7 - Inverse kinematics and weapon handling
+Two-bone IK, joint constraints, hand-pose application, and weapon grip solving. Later animation and interface stages have not started.
+```
+
+CTest:
+
+```text
+1/9 Test #1: foundation .......................   Passed    1.38 sec
+2/9 Test #2: geometry .........................   Passed    0.23 sec
+3/9 Test #3: export ...........................   Passed    0.30 sec
+4/9 Test #4: humanoid .........................   Passed    0.21 sec
+5/9 Test #5: skeleton .........................   Passed    0.23 sec
+6/9 Test #6: animation ........................   Passed    0.24 sec
+7/9 Test #7: skinning .........................   Passed    0.25 sec
+8/9 Test #8: character ........................   Passed    0.23 sec
+9/9 Test #9: ik ...............................   Passed    0.23 sec
+100% tests passed, 0 tests failed out of 9
+```
+
+The IK tests cover reachable and unreachable targets, pole direction, segment-length preservation, near-full extension, left and right chains, elbow and knee poles, joint limits, disabled chains, finger poses, weapon-grip alignment, fingertip wrap, animation composition, bind-pose preservation, and GLB read-back.
+
+Generated samples:
+
+- `modular_warrior_ik.glb` — clips `reach`, `elbow_pole`, `leg_reach`, `open_hand`, `fist`, `grip`, and `grip_reach`
+- `modular_warrior_grip.glb` — posed right-hand sword grip
+- `modular_warrior.glb` — regenerated bind-pose warrior with the palm-seated sword attachment
+
+Khronos glTF Validator 2.0.0-dev.3.10 reported 0 errors and 0 warnings for `modular_warrior_ik.glb`, `modular_warrior_grip.glb`, and `modular_warrior.glb`.
+
+A temporary three.js viewer opened the Stage 7 assets:
+
+- `reach`: the right arm, then the left arm, moved to new wrist targets
+- `elbow_pole`: the same wrist target produced a backward elbow bend and a downward elbow bend
+- `leg_reach`: the left knee bent forward and the ankle lifted
+- `open_hand` and `fist`: fingers opened along the handle, then closed into a fist on both hands
+- `grip` and `modular_warrior_grip.glb`: the right hand held the sword, with fingers curling around the palm-seated handle
+- `grip_reach`: the sword stayed in the right hand while the arm changed position
+
+### Outstanding issues
+
+- CMake and MSVC remain off the default `PATH`.
+- Joint limits are coarse swing and hinge clamps, not a full anatomical rig.
+- Finger wrap uses named curl poses on simple cylindrical fingers. It is not a contact solver.
+- Two-handed weapon animation, foot planting, and procedural walking are not implemented.
+- AI interpretation and the workshop interface have not started.
+
+### Next action
+
+Continue only when asked. The next useful articulated-movement step is tighter grip contact, two-handed holds, or later locomotion. Do not add AI interpretation or a workshop UI unless that later stage is requested.

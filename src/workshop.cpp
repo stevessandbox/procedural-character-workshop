@@ -7,16 +7,16 @@ const char* project_name() {
 }
 
 const char* project_version() {
-    return "0.7.0";
+    return "0.8.0";
 }
 
 const char* current_stage() {
-    return "Stage 6 - Modular character construction";
+    return "Stage 7 - Inverse kinematics and weapon handling";
 }
 
 const char* current_stage_summary() {
-    return "Modular body, hands, clothing, armour, attachment points, materials, and assembled character export. "
-           "Inverse kinematics and later stages have not started.";
+    return "Two-bone IK, joint constraints, hand-pose application, and weapon grip solving. "
+           "Later animation and interface stages have not started.";
 }
 
 }  // namespace pcw

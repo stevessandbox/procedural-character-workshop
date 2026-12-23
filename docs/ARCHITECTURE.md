@@ -10,8 +10,8 @@ The workshop is intended as a modular, engine-independent pipeline.
 | --- | --- | --- |
 | Geometry core | Mesh construction and validation: vertices, faces, normals, UVs, primitives, custom shapes, and mesh operations. | Implemented, including Stage 2 humanoid parts |
 | Materials and surfaces | Material assignment, colour, texture coordinates, and exportable surface data. | Reusable metallic-roughness materials and UVs implemented. Textures remain future work |
-| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, finger bones, rigid association, automatic weights, linear blend skinning, and attachment points implemented. Constraints remain future work |
-| Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, crossfade blending, and named hand poses implemented. Inverse kinematics remains future work |
+| Rigging system | Joint hierarchy, bind poses, limb lengths, constraints, attachment points, and deformation. | Skeleton, bind pose, finger bones, rigid association, automatic weights, linear blend skinning, attachment points, and basic joint limits implemented |
+| Animation system | Procedural poses, inverse kinematics, pose blending, idle and locomotion, plus authored action poses. | Clip playback, interpolation, crossfade blending, named hand-pose application, two-bone IK, and weapon-grip solving implemented |
 | AI artwork interpreter | Analyses sprites and references and produces structured character descriptions and parameter proposals. | Future |
 | Asset assembly and export | Combines generated components, validates assets, and exports GLB and other interchange formats. | Static, skinned, animated, and assembled-character GLB export implemented |
 | Workshop interface and viewer | A later interface for importing references, editing parameters, previewing models, and managing exports. | Future |
@@ -36,7 +36,8 @@ src/humanoid/     parameterised humanoid layout and construction
 src/skeleton/     reusable skeleton, bind pose, and humanoid hierarchy
 src/animation/    clips, interpolation, playback, blending, and demo clips
 src/skinning/     automatic vertex weights and CPU linear blend skinning
-src/character/    materials, clothing, armour, attachments, equipment, poses, and assembly
+src/character/    materials, clothing, armour, attachments, equipment, poses, assembly, and grip solving
+src/ik/           two-bone IK, joint constraints, and humanoid chain definitions
 src/export/       static, skinned, and animated GLB writers
 examples/         demonstration programs
 third_party/cgltf vendored glTF writer/reader used only by export and export tests
@@ -53,13 +54,15 @@ CMake targets:
 | `pcw_skeleton` | Skeleton, bind pose, skin data, and humanoid hierarchy; depends on `pcw_humanoid` |
 | `pcw_animation` | Clips, interpolation, playback, blending, and humanoid demo clips; depends on `pcw_skeleton` |
 | `pcw_skinning` | Vertex-weight assignment and CPU linear blend skinning; depends on `pcw_skeleton` |
-| `pcw_character` | Modular character construction and assembly; depends on `pcw_skinning` and `pcw_animation` |
+| `pcw_ik` | Two-bone IK, joint constraints, and humanoid arm/leg chains; depends on `pcw_animation` |
+| `pcw_character` | Modular character construction, hand-pose application, and weapon-grip solving; depends on `pcw_skinning`, `pcw_animation`, and `pcw_ik` |
 | `pcw_export` | Static, skinned, and animated GLB export; depends on `pcw_geometry`, `pcw_skeleton`, and `pcw_animation` |
 | `pcw` | Existing command-line application |
 | `pcw_generate_primitives` | Stage 1 demonstration |
 | `pcw_generate_humanoid` | Stage 2 to Stage 5 demonstration |
 | `pcw_animate_humanoid` | Animation playback and export demonstration |
 | `pcw_generate_character` | Stage 6 modular warrior demonstration |
+| `pcw_demonstrate_ik` | Stage 7 IK and weapon-grip demonstration |
 | `pcw_tests` | Foundation tests |
 | `pcw_geometry_tests` | Primitive and validation tests |
 | `pcw_export_tests` | GLB export and read-back tests |
@@ -68,10 +71,11 @@ CMake targets:
 | `pcw_animation_tests` | Interpolation, playback, blending, and animated export tests |
 | `pcw_skinning_tests` | Deformable geometry, weights, skinning, and animated export tests |
 | `pcw_character_tests` | Hands, clothing, armour, attachments, materials, assembly, and GLB export tests |
+| `pcw_ik_tests` | Two-bone IK, constraints, hand poses, weapon grip, animation composition, and GLB export tests |
 
 ## Geometry API
 
-Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, `src/animation/`, `src/skinning/`, `src/character/`, and `src/export/`.
+Public headers live under `src/geometry/`, `src/humanoid/`, `src/skeleton/`, `src/animation/`, `src/skinning/`, `src/ik/`, `src/character/`, and `src/export/`.
 
 ### Mesh representation
 
@@ -404,9 +408,10 @@ Static `export_glb` and unanimated `export_skinned_glb` remain available.
 
 ### Animation limitations
 
-- There is no inverse kinematics, motion capture, physics, or facial animation.
+- There is no motion capture, physics, or facial animation.
 - Locomotion is a simple repeating pose cycle, not a foot-planting solver.
 - Smooth deformation is provided by the skinning module. The clips themselves only pose the skeleton.
+- Inverse kinematics is a separate pose adjustment. Clips and bind-pose data stay unchanged.
 
 ## Smooth skin deformation
 
@@ -489,7 +494,7 @@ HumanoidParams / HandParams
 
 `layout_hand` builds a mirrored left/right layout from body proportions and `HandParams`: width, palm length, finger length, palm thickness, and finger thickness. `make_hand_mesh` builds one combined mesh per hand: an oriented palm box plus three cylindrical segments for the thumb and each finger.
 
-Reusable hand poses are `open`, `relaxed`, `fist`, and `grip`. `apply_hand_pose` curls finger bones around local `+X`. Missing finger bones are ignored, so the 22-bone skeleton remains usable. Inverse kinematics is not implemented.
+Reusable hand poses are `open`, `relaxed`, `fist`, and `grip`. `apply_hand_pose` curls finger bones toward the palm. Missing finger bones are ignored, so the 22-bone skeleton remains usable. Left and right hands can be posed independently.
 
 Finger geometry can deform with the existing skinning system. Hands and gloves use a tighter weight window than the body because the default radius is large relative to finger thickness.
 
@@ -513,9 +518,9 @@ Garment geometry stays separate from the body. Each garment is skinned with the 
 
 ### Attachment points and equipment
 
-`make_humanoid_attachment_points` defines `right_hand`, `left_hand`, `back`, `belt`, and `head`. Each point stores a bone name and a local transform. The world matrix is `bone_global * local_offset`.
+`make_humanoid_attachment_points` defines `right_hand`, `left_hand`, `back`, `belt`, and `head`. Each point stores a bone name and a local transform. The world matrix is `bone_global * local_offset`. Hand attachments sit slightly along the hand and into the palm, so a held handle can be wrapped by the fingers.
 
-Equipment meshes stay in attachment local space until assembly. The demonstration sword uses a grip centre at the origin and a blade along local `+Y`, matching the hand-bone axis. After placement, equipment is rigidly skinned to the attachment bone. Weapon interaction and IK are not implemented.
+Equipment meshes stay in attachment local space until assembly. The demonstration sword uses a grip centre at the origin and a blade along local `+Y`, matching the hand-bone axis. `make_sword_grip` stores that grip centre, axis, radius, and length. After placement, equipment is rigidly skinned to the attachment bone.
 
 ### Materials
 
@@ -531,16 +536,75 @@ Equipment meshes stay in attachment local space until assembly. The demonstratio
 - Finger segments are simple cylinders and can show gaps at the joints.
 - Clothing is inflated body geometry, not simulated cloth.
 - Armour is a small set of primitive or inflated shapes.
-- The assembled export stays in the bind pose. Named hand poses are available as data and are not yet driven by IK or weapon constraints.
+- The assembled export stays in the bind pose. Named hand poses and IK are applied later to a copied pose.
 - There is no facial anatomy, texture painting, or character-specific reconstruction.
+
+## Inverse kinematics and weapon handling
+
+`pcw_ik` consumes a skeleton and a pose, then returns an updated pose. It does not generate geometry, store animation clips, write GLB files, or depend on character identity or rendering. Bind-pose bone data is never written.
+
+The intended composition order is:
+
+```text
+animation evaluation -> IK adjustments -> final pose -> skin deformation
+```
+
+Each chain has an `enabled` flag. A disabled chain leaves the pose unchanged.
+
+### Two-bone solver
+
+`solve_two_bone_ik` takes a root, intermediate joint, end effector, target, pole target, and optional segment lengths. It places the middle joint with the law of cosines and the pole projected onto the plane perpendicular to the reach direction.
+
+Targets beyond maximum reach, or closer than `|L1 - L2|`, are clamped along the root-to-target line. Near full extension the solver stays finite and keeps the original segment lengths. A pole that lies on the reach axis falls back to a stable perpendicular.
+
+`apply_two_bone_ik` measures the current chain from the pose, solves, then aims the root and middle bones at the solved joints.
+
+### Humanoid chains
+
+`make_humanoid_arm_chain` looks up `shoulder_*`, `elbow_*`, and `wrist_*`. `make_humanoid_leg_chain` looks up `hip_*`, `knee_*`, and `ankle_*`. Bone indices are not hardcoded.
+
+`default_humanoid_pole` places leg poles forward and arm poles behind the current middle joint.
+
+### Joint constraints
+
+`JointConstraint` is intentionally small and extensible:
+
+- Shoulder and hip ball joints clamp swing from the current chain direction.
+- Elbow and knee hinge joints clamp bend and can reject a reverse bend.
+
+These limits keep the solver from producing obviously reversed or anatomically implausible bends. They are not a full anatomical rig.
+
+### Hand poses and weapon grip
+
+`apply_hand_pose` writes finger rotations onto a copied pose. `open` keeps the bind pose. `relaxed`, `fist`, and `grip` curl toward the palm. `grip` uses a lighter wrap curl so the fingers can close around a palm-seated handle.
+
+`solve_weapon_grip` lives in `pcw_character` because it needs attachments and equipment:
+
+1. Read the weapon `GripReference`.
+2. Place that grip on the requested target.
+3. Solve the supporting arm with IK.
+4. Optionally align the grip axis.
+5. Apply the requested hand pose.
+6. Leave the existing attachment and rigid equipment skin in place, so the weapon follows the hand.
+
+A secondary attachment name is accepted for later two-handed grips and is unused in this stage.
+
+### IK limitations
+
+- Only two-bone chains are solved. There is no full-body IK or centre-of-mass control.
+- Joint limits are coarse swing and hinge clamps.
+- There is no foot planting, procedural walking, or physics.
+- Finger wrap uses named curl poses on simple cylindrical fingers. It is not a contact or collision solver.
+- Two-handed weapon animation is not implemented.
 
 ## Not implemented (future plans)
 
-1. Remaining articulated-movement work: limb-length constraints and inverse kinematics
-2. Justiciar reconstruction and other character-specific visual identity work from the original plan
-3. **Stage 5 — AI artwork interpretation** in the original plan
-4. **Stage 6 — Workshop interface** in the original plan
-5. **Stage 7 — Expansion**
+1. Justiciar reconstruction and other character-specific visual identity work from the original plan
+2. **Stage 5 — AI artwork interpretation** in the original plan
+3. **Stage 6 — Workshop interface** in the original plan
+4. **Stage 7 — Expansion**
+
+Later work also includes textures, morph targets, cloth simulation, two-handed weapon animation, and multi-format export.
 
 Later work also includes textures, morph targets, cloth simulation, and multi-format export.
 

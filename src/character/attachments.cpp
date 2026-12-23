@@ -10,13 +10,14 @@ std::vector<AttachmentPoint> make_humanoid_attachment_points() {
     AttachmentPoint right_hand;
     right_hand.name = "right_hand";
     right_hand.bone = "hand_right";
-    right_hand.local.translation = {0.0f, 0.02f, 0.0f};
+    // Local -Z is the palm. Seat the grip in the palm so fingers can wrap it.
+    right_hand.local.translation = {0.0f, 0.02f, -0.028f};
     points.push_back(right_hand);
 
     AttachmentPoint left_hand;
     left_hand.name = "left_hand";
     left_hand.bone = "hand_left";
-    left_hand.local.translation = {0.0f, 0.02f, 0.0f};
+    left_hand.local.translation = {0.0f, 0.02f, -0.028f};
     points.push_back(left_hand);
 
     AttachmentPoint back;

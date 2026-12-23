@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(procedural_character_workshop
-    VERSION 0.7.0
+    VERSION 0.8.0
     DESCRIPTION "Procedural Character Workshop"
     LANGUAGES C CXX
 )
@@ -101,6 +101,18 @@ target_link_libraries(pcw_skinning PUBLIC pcw_skeleton)
 target_compile_features(pcw_skinning PUBLIC cxx_std_17)
 pcw_set_warnings(pcw_skinning)
 
+add_library(pcw_ik
+    src/ik/ik.cpp
+    src/ik/humanoid_ik.cpp
+)
+target_include_directories(pcw_ik
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(pcw_ik PUBLIC pcw_animation)
+target_compile_features(pcw_ik PUBLIC cxx_std_17)
+pcw_set_warnings(pcw_ik)
+
 add_library(pcw_character
     src/character/materials.cpp
     src/character/mesh_ops.cpp
@@ -110,12 +122,13 @@ add_library(pcw_character
     src/character/attachments.cpp
     src/character/equipment.cpp
     src/character/assembly.cpp
+    src/character/grip.cpp
 )
 target_include_directories(pcw_character
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
-target_link_libraries(pcw_character PUBLIC pcw_skinning pcw_animation)
+target_link_libraries(pcw_character PUBLIC pcw_skinning pcw_animation pcw_ik)
 target_compile_features(pcw_character PUBLIC cxx_std_17)
 pcw_set_warnings(pcw_character)
 
@@ -162,6 +175,11 @@ add_executable(pcw_generate_character
     examples/generate_character.cpp
 )
 target_link_libraries(pcw_generate_character PRIVATE pcw_character pcw_export)
+
+add_executable(pcw_demonstrate_ik
+    examples/demonstrate_ik.cpp
+)
+target_link_libraries(pcw_demonstrate_ik PRIVATE pcw_character pcw_ik pcw_skinning pcw_export)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -218,4 +236,11 @@ if(BUILD_TESTING)
     target_link_libraries(pcw_character_tests PRIVATE pcw_character pcw_export pcw_cgltf)
     target_include_directories(pcw_character_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
     add_test(NAME character COMMAND pcw_character_tests)
+
+    add_executable(pcw_ik_tests
+        tests/test_ik.cpp
+    )
+    target_link_libraries(pcw_ik_tests PRIVATE pcw_character pcw_ik pcw_skinning pcw_export pcw_cgltf)
+    target_include_directories(pcw_ik_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
+    add_test(NAME ik COMMAND pcw_ik_tests)
 endif()

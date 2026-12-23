@@ -4,13 +4,13 @@ A standalone, reusable toolkit for turning artwork and structured design intent 
 
 The first proving ground is the **Justiciar**: reconstruct a recognisable 3D version of the existing 2D character, give it articulated movement, and preserve its distinctive visual identity.
 
-This repository currently implements **Stage 6 — Modular character construction**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, and a modular assembly path for hands, clothing, armour, equipment, and materials. Inverse kinematics, cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
+This repository currently implements **Stage 7 — Inverse kinematics and weapon handling**. It provides a reusable mesh core, primitive generators, validation, GLB export, a parameterised stylised humanoid generator, a skeletal hierarchy with bind-pose data, a reusable skeletal animation system, connected deformable humanoid geometry, automatic vertex weights, CPU linear blend skinning, a modular assembly path for hands, clothing, armour, equipment, and materials, and a reusable IK and weapon-grip path. Cloth simulation, AI interpretation, and graphical interfaces belong to later stages.
 
-See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, and export design.
+See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full vision and staged roadmap, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the geometry API, skeleton conventions, animation system, character construction, IK, and export design.
 
 ## Current development stage
 
-**Stage 6 — Modular character construction**
+**Stage 7 — Inverse kinematics and weapon handling**
 
 Implemented now:
 
@@ -30,7 +30,10 @@ Implemented now:
 - An articulated 52-bone humanoid skeleton that keeps the original 22-bone hierarchy
 - Reusable clothing, armour, attachment points, equipment, and metallic-roughness materials
 - Modular character assembly that exports a complete skinned GLB
-- Demonstration programs for primitives, the humanoid, animation playback, and a modular warrior
+- Two-bone inverse kinematics with pole targets, reach clamping, and basic joint limits
+- Humanoid arm and leg chains resolved from skeleton bone names
+- Applied hand poses and a reusable weapon-grip solve that keeps the existing attachment points
+- Demonstration programs for primitives, the humanoid, animation playback, a modular warrior, and IK weapon handling
 
 ## Prerequisites
 
@@ -91,6 +94,7 @@ build/pcw_skeleton_tests
 build/pcw_animation_tests
 build/pcw_skinning_tests
 build/pcw_character_tests
+build/pcw_ik_tests
 ```
 
 Use a clean build directory when verifying from scratch:
@@ -162,6 +166,19 @@ By default it writes `assets/generated/modular_warrior.glb`: a deformable humano
 
 An optional output directory can be passed as the first argument. Clothing, armour, and equipment remain separate meshes. Garments and armour receive the same automatic skin weights as the body. Equipment is placed by attachment transforms and bound rigidly to the attachment bone.
 
+## Demonstrate inverse kinematics and weapon handling
+
+```text
+build/pcw_demonstrate_ik
+```
+
+By default it writes:
+
+- `assets/generated/modular_warrior_ik.glb` — the modular warrior with clips `reach`, `elbow_pole`, `leg_reach`, `open_hand`, `fist`, `grip`, and `grip_reach`
+- `assets/generated/modular_warrior_grip.glb` — a posed export of the same warrior holding the sword in the right hand
+
+An optional output directory can be passed as the first argument. The demonstration uses the existing modular warrior. The IK module itself does not depend on that character.
+
 ## Geometry conventions
 
 - Right-handed coordinates: `+X` right, `+Y` up, `+Z` forward
@@ -190,6 +207,7 @@ procedural-character-workshop/
     animation/
     skinning/
     character/
+    ik/
     export/
   tests/
   examples/
@@ -197,6 +215,7 @@ procedural-character-workshop/
     generate_humanoid.cpp
     animate_humanoid.cpp
     generate_character.cpp
+    demonstrate_ik.cpp
   assets/
     generated/
   third_party/
@@ -207,6 +226,6 @@ procedural-character-workshop/
 
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) — vision, principles, architecture, and seven-stage roadmap
 - [docs/PROJECT_PLAN.docx](docs/PROJECT_PLAN.docx) — original plan document
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, skinning, character construction, and export architecture, plus future plans
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented geometry, skeleton, animation, skinning, character construction, IK, and export architecture, plus future plans
 - [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) — milestone notes, build results, and outstanding issues
 - [third_party/README.md](third_party/README.md) — vendored dependency notes

@@ -44,6 +44,15 @@ Mesh make_sword_mesh(const SwordParams& params) {
     return sword;
 }
 
+GripReference make_sword_grip(const SwordParams& params) {
+    GripReference grip;
+    grip.local_position = {0.0f, 0.0f, 0.0f};
+    grip.local_axis = {0.0f, 1.0f, 0.0f};
+    grip.radius = params.grip_radius;
+    grip.length = params.grip_length;
+    return grip;
+}
+
 EquipmentItem make_sword_item(const std::string& attachment, const SwordParams& params) {
     EquipmentItem item;
     item.name = "sword";
